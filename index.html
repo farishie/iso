@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffd6e7">
+  <title>TOMS ISO Digital Center</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="ux.css">
+  <link rel="stylesheet" href="sds.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">🐰</div><div><b>TOMS</b><small>ISO DIGITAL CENTER</small></div></div>
+    <div class="nav-label">WORKSPACE</div>
+    <button class="nav active" data-page="dashboard"><span>🏠</span> Dashboard</button>
+    <button class="nav" data-page="documents"><span>📄</span> Document Center</button>
+    <button class="nav" data-page="categories"><span>🗂️</span> Document Categories</button>
+    <button class="nav" data-page="revision"><span>🔁</span> Revision Control</button>
+    <button class="nav" data-page="departments"><span>👥</span> Departments</button>
+    <div class="nav-label lower">SYSTEM</div>
+    <button class="nav" data-page="backup"><span>💾</span> Backup & Restore</button>
+    <div class="side-foot"><span class="dot"></span> Browser-only edition <small>Local data on this computer</small></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><div class="eyebrow">QUALITY MANAGEMENT SYSTEM</div><h1 id="page-title">Dashboard</h1></div>
+      <div class="top-actions"><span class="local-pill"><i></i> LOCAL MODE</span><span class="avatar">Q</span><div class="user">QMR Officer<small>Document Controller</small></div></div>
+    </header>
+    <section id="content" class="content"></section>
+    <footer> TOMS ISO DIGITAL CENTER <span>•</span> Browser-only edition <span>•</span> Data stored in this browser</footer>
+  </main>
+  <input type="file" id="import-file" accept=".json,application/json" hidden>
+  <input type="file" id="doc-file" hidden>
+  <script src="app.js"></script>
+  <script src="enhance.js"></script>
+  <script src="ux.js"></script>
+  <script src="oldrev.js"></script>
+  <script src="approval.js"></script>
+  <script src="sds.js"></script>
+  <script src="backup.js"></script>
+  <script src="register.js"></script>
+</body>
+</html>

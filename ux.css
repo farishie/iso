@@ -1,0 +1,21 @@
+.sidebar{width:220px}.nav{font-size:16px;padding:10px 12px}.nav span{font-size:18px}
+.topbar{height:76px;padding:0 24px}h1{font-size:24px}.eyebrow{display:none}
+.content{padding:18px 24px}.section-head{margin:0 0 10px;gap:12px;flex-wrap:wrap}.grid+.section-head,.panel+.section-head{margin-top:22px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.toolbar:has(#bulk-delete:disabled) :is(#bulk-delete,#bulk-date){display:none}
+.more{position:relative}.more summary{list-style:none}.more>div{position:absolute;right:0;top:calc(100% + 4px);z-index:20;display:grid;gap:4px;padding:6px;background:#fff;border:1px solid #eadcf3;border-radius:12px;white-space:nowrap}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0}.filters>*{margin:0!important;font-size:14px!important;padding:7px 10px!important;width:auto!important}
+.filters #q{flex:1 1 240px}.filters select[data-f="type"]{max-width:200px}
+#result-count{margin:8px 0}
+:is(.btn,.nav,summary,input,select,tr):focus-visible{outline:3px solid #8a5fbf;outline-offset:1px}
+@media(max-width:800px){.sidebar{width:auto}.topbar{height:auto;padding:10px 12px}.content{padding:12px}.toolbar{justify-content:flex-start}.more>div{left:0;right:auto}}
+@media(min-width:801px){
+.doc-table td{padding:8px 10px}.doc-table th{padding:9px 10px}.doc-table td.doc-title{white-space:normal;min-width:180px}
+.doc-table :is(th,td):last-child{position:sticky;right:0;background:#fff;box-shadow:-1px 0 0 #eadcf3}
+.doc-table td:last-child .btn{padding:5px 9px;font-size:13px}
+.doc-table :is(th,td){width:1%!important;min-width:0}.doc-table :is(th,td):nth-child(n){padding-left:8px;padding-right:8px}.doc-table td.doc-title{width:auto!important}
+.doc-table td:last-child{white-space:nowrap;min-width:max-content}.doc-table td:last-child .btn{margin:0 1px;padding:4px 7px}
+}
+.old-rev{margin:8px 0}.old-rev form{display:grid;gap:10px;margin-top:10px;max-width:420px}
+dialog.approve{border:1px solid #eadcf3;border-radius:14px;padding:20px;width:min(420px,92vw)}dialog.approve .field{margin-bottom:8px}dialog.approve .toolbar{margin-top:14px}
+.pending-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid #eff2f6}

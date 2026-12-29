@@ -1,0 +1,6 @@
+.sds-toggle{display:block;margin-top:4px;padding:2px 8px;border:1px solid currentColor;border-radius:99px;background:none;color:inherit;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+tr.sds-hidden{display:none!important}
+tr.sds-child>td{background:rgba(128,128,128,.07)}
+tr.sds-child b::before{content:"↳ "}
+.sds-cat{display:block;margin-top:4px;font:inherit;font-size:12px;max-width:100%}
+.sds-cat-toggle{border:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding-left:16px}
