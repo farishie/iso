@@ -36,7 +36,7 @@ function loadPdf(){
     box.querySelector('form').onsubmit=async e=>{
       e.preventDefault();
       const id=++run,q=loose(e.target.q.value);if(!q)return;
-      const list=docs.filter(d=>d.attachment&&/\.pdf$/i.test(d.fileName||''));
+      const list=docs.filter(d=>TomsShareFiles.has(d)&&/\.pdf$/i.test(d.fileName||''));
       const hits=[],unread=[];
       out.innerHTML='<p></p><ul></ul>';
       const status=out.firstChild,ul=out.lastChild;
@@ -44,7 +44,7 @@ function loadPdf(){
         if(id!==run||!box.isConnected)return;
         status.textContent=`กำลังค้น ${i+1}/${list.length}`;
         try{
-          const p=await pages(d.id+d.fileName+(d.updatedAt||''),d.attachment);
+          const p=await pages(d.id+d.fileName+(d.updatedAt||''),await TomsShareFiles.resolve(d));
           if(!p.some(t=>t.trim())){unread.push(d.code);continue;}
           const found=p.flatMap((t,n)=>loose(t).includes(q)?[n+1]:[]);
           if(id===run&&found.length){hits.push(d);ul.insertAdjacentHTML('beforeend',`<li><button class="btn" data-view="${esc(d.id)}">${esc(d.code)}</button> ${esc(d.title)} (Rev. ${esc(d.revision||'00')}, ${esc(d.status)}) หน้า ${found.join(', ')}</li>`);}
@@ -71,7 +71,7 @@ function loadPdf(){
     const box=dialog(`<h3>${esc(d.code)}: Rev. ${esc(h.revision||'00')} → ${esc(d.revision||'00')}</h3><div class="out">กำลังอ่านไฟล์</div>`),out=box.querySelector('.out');
     try{
       const lines=async(k,f)=>(await pages(d.id+k,f)).join('\n').split('\n').map(x=>x.trim()).filter(Boolean);
-      const a=await lines('old'+h.revision+h.fileName+h.archivedAt,h.attachment),b=await lines(d.fileName+(d.updatedAt||''),d.attachment);
+      const a=await lines('old'+h.revision+h.fileName+h.archivedAt,await TomsShareFiles.resolve(h)),b=await lines(d.fileName+(d.updatedAt||''),await TomsShareFiles.resolve(d));
       if(!a.length||!b.length)throw Error('ไฟล์ไม่มีข้อความ (อาจเป็นภาพสแกน)');
       if(a.length>5000||b.length>5000)throw Error('ไฟล์ยาวเกินกว่าจะเทียบได้');
       const changes=diff(a,b);
@@ -87,8 +87,8 @@ function loadPdf(){
     }
     const body=document.querySelector('[data-close-history]')?.closest('section')?.querySelector('.viewer-body');
     const d=docs.find(x=>x.id===docId);
-    if(!body||!d?.attachment||!/\.pdf$/i.test(d.fileName||'')||body.querySelector('.compare'))return;
-    const old=(d.revisionHistory||[]).filter(h=>h.attachment&&/\.pdf$/i.test(h.fileName||''));
+    if(!body||!TomsShareFiles.has(d)||!/\.pdf$/i.test(d.fileName||'')||body.querySelector('.compare'))return;
+    const old=(d.revisionHistory||[]).filter(h=>TomsShareFiles.has(h)&&/\.pdf$/i.test(h.fileName||''));
     if(!old.length)return;
     const bar2=document.createElement('div');bar2.className='compare';
     old.forEach(h=>{const b=document.createElement('button');b.className='btn';b.textContent=`เทียบ Rev. ${h.revision||'00'} กับปัจจุบัน`;b.onclick=()=>compare(d,h);bar2.append(b);});
