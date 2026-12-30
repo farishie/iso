@@ -22,7 +22,7 @@
         if(!now)throw Error('ไม่พบเอกสารนี้แล้ว');
         if(!(Number(rev)<Number(now.revision||0)))throw Error(`เลข Rev. ต้องน้อยกว่าฉบับปัจจุบัน (${now.revision||'00'})`);
         if(history.some(h=>Number(h.revision||0)===Number(rev)))throw Error(`มี Rev. ${rev} ในประวัติแล้ว`);
-        const entry={revision:rev,code:now.code,language:now.language||'ไม่ระบุ',title:now.title,type:now.type,departments:getDepartments(now),status:'Obsolete',effectiveDate:f.date.value,reviewDate:'',note:'',attachment:await file.arrayBuffer(),fileName:file.name,archivedAt:new Date().toISOString(),changeNote:f.note.value.trim()||'เพิ่มย้อนหลัง'};
+        const entry={revision:rev,code:now.code,language:now.language||'ไม่ระบุ',title:now.title,type:now.type,departments:getDepartments(now),status:'Obsolete',effectiveDate:f.date.value,reviewDate:'',note:'',...await TomsShareFiles.fields(file),archivedAt:new Date().toISOString(),changeNote:f.note.value.trim()||'เพิ่มย้อนหลัง'};
         await saveDoc({...now,revisionHistory:[...history,entry].sort((a,b)=>Number(a.revision||0)-Number(b.revision||0))});
         docs=await allDocs();close.click();render();
         document.querySelector(`[data-history="${CSS.escape(d.id)}"]`)?.click();
