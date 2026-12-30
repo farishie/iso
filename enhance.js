@@ -525,8 +525,9 @@ picker.onchange=(e,list)=>{
 // อ่านรหัสเอกสารจากหน้าแรกของ PDF (PDF ที่เป็นภาพสแกนจะอ่านไม่ได้)
 async function codeFromPdf(file){
   await loadPdf();
-  const pdf=await pdfjsLib.getDocument(isoPdfOptions(await file.arrayBuffer())).promise;
+  const task=pdfjsLib.getDocument(isoPdfOptions(await file.arrayBuffer()));
   try{
+    const pdf=await task.promise;
     const content=await(await pdf.getPage(1)).getTextContent();
     const text=content.items.map(x=>x.str).join(" ").normalize("NFKC").toLowerCase();
     let found=[];
@@ -540,7 +541,7 @@ async function codeFromPdf(file){
     found.sort((a,b)=>a.at-b.at);
     const code=found[0].d.code,same=found.filter(x=>x.d.code===code);
     return {code,id:same.length===1&&!TomsShareFiles.has(same[0].d)?same[0].d.id:"",many:new Set(found.map(x=>x.d.code)).size>1};
-  }finally{pdf.destroy();}
+  }finally{await task.destroy();}
 }
 const openMatch=picker.onchange;
 picker.onchange=async(e,list)=>{

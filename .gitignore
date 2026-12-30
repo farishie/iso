@@ -17,6 +17,7 @@ data.json
 TOMS ISO Attachments/
 pdf.min.js
 pdf.worker.min.js
+iccs/
 cmaps/
 wasm/
 standard_fonts/

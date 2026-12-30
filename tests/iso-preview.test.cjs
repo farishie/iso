@@ -48,3 +48,12 @@ test('reader uses only authenticated Storage requests and validates page bounds'
  assert.equal(calls.length,0);await p.get(2);
  assert.equal(calls[0].options.cache,'no-store');assert.match(calls[0].url,/object\/authenticated\/toms-iso-views-v1\/.+\/2\.jpg$/);
 });
+
+test('Wrangler preview and production build from the same private-data-free dist directory',()=>{
+ const config=JSON.parse(source('wrangler.jsonc'));
+ assert.equal(config.name,'iso');
+ assert.deepEqual(config.previews,{});
+ assert.equal(config.assets.directory,'./dist');
+ assert.equal(config.build.command,'npm run build');
+ assert.equal(JSON.parse(source('package.json')).scripts.build,'node build-site.cjs');
+});

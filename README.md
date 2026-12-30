@@ -6,7 +6,7 @@
 
 1. ตรวจ **Files changed** และผล Cloudflare บน Pull Request ถ้าได้ลิงก์ Preview ให้ทดสอบด้วยข้อมูลจำลองเท่านั้น ที่อยู่ตัวอย่างมีพื้นที่เก็บข้อมูลในเบราว์เซอร์คนละชุดกับเว็บจริง แต่ตั้งค่าให้ติดต่อ Supabase โปรเจกต์เดียวกัน จึงไม่ควรใช้บัญชีจริงเพื่อทดลองซิงก์
 2. ตรวจ **Cloudflare > Workers & Pages > iso > Settings > Build** ให้เชื่อมกับคลังนี้ ใช้ Production branch `main` และ Root directory ที่รากโครงการ เปิดการสร้างอัตโนมัติสำหรับสาขาจริง
-3. ใช้ Node.js 24 ตาม `.node-version` และเปิดติดตั้ง dependencies อัตโนมัติ ช่อง Build command เว้นว่างได้เพราะ Wrangler เรียก `npm run build` ให้แล้ว คำสั่ง Deploy คือ `npx wrangler deploy` ส่วน Preview ใช้ค่าเริ่มต้นของ Cloudflare ห้ามใส่คำสั่ง Deploy จริงในช่อง Preview
+3. ใช้ Node.js 24 ตาม `.node-version` และเปิดติดตั้ง dependencies อัตโนมัติ ช่อง Build command เว้นว่างได้เพราะ Wrangler เรียก `npm run build` ให้แล้ว คำสั่ง Deploy คือ `npx wrangler deploy` ส่วน Preview ใช้ `npx wrangler preview` โดยเก็บ `"previews": {}` ไว้ใน `wrangler.jsonc` ห้ามใส่คำสั่ง Deploy จริงในช่อง Preview
 4. เมื่อพร้อมให้เจ้าของคลังกด **Merge pull request** และยืนยัน แล้วตรวจผลใน **Builds** และ **Deployments** ของ Worker เดิม ตรวจว่าเป็น commit ที่เพิ่งรวม หลีกเลี่ยงการสร้าง Worker หรือโดเมนใหม่
 5. เปิด URL เดิมในเบราว์เซอร์และโปรไฟล์เดิม ตรวจจำนวนเอกสารก่อนแก้ไข ห้ามล้างข้อมูลเว็บไซต์ หากทะเบียนว่างให้ตรวจโดเมนและโปรไฟล์ก่อนใช้งาน Cloud Sync
 

@@ -20,8 +20,12 @@ const publicFiles=`
 fs.rmSync(out,{recursive:true,force:true});
 fs.mkdirSync(out);
 for(const name of publicFiles)fs.copyFileSync(path.join(__dirname,name),path.join(out,name));
-for(const name of ['cmaps','wasm','standard_fonts']){
-  fs.cpSync(path.join(pdf,name),path.join(out,name),{recursive:true});
+for(const name of ['cmaps','wasm','standard_fonts','iccs']){
+  fs.cpSync(path.join(pdf,name),path.join(out,name),{
+    recursive:true,
+    // This site only rasterizes pages and extracts text. No form scripting.
+    filter:src=>!path.basename(src).startsWith('quickjs-eval.')
+  });
 }
 for(const [name,globalName] of [['pdf','pdfjsLib'],['pdf.worker','pdfjsWorker']]){
   buildSync({

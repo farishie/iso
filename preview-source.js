@@ -78,7 +78,7 @@ async function raster(blob,format){
       await task.destroy().catch(()=>{});
       throw fail(e.name==='PasswordException'?'PDF มีรหัสผ่าน กรุณาใช้ฉบับที่บริษัทอนุญาตให้แสดง':'อ่าน PDF ไม่สำเร็จ กรุณาตรวจสอบไฟล์ต้นฉบับ ('+e.message+')');
     }
-    return {count:pdf.numPages,close:()=>pdf.destroy(),async draw(n){
+    return {count:pdf.numPages,close:()=>task.destroy(),async draw(n){
       const p=await pdf.getPage(n);
       try{
         const v=p.getViewport({scale:1}),vp=p.getViewport({scale:scale(v.width,v.height)});
