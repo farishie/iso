@@ -77,7 +77,7 @@ document.addEventListener('click',e=>{
  else if(b.hasAttribute('data-department-filter'))filtered({dep:b.dataset.departmentFilter});
  else filtered({scope:b.dataset.pastelScope});
 },true);
-// Dashboard uses existing alerts and approval observer. Add data-derived bento charts.
+// Dashboard uses existing alerts. Add data-derived bento charts.
 const oldDash=renderDashboard;
 renderDashboard=function(){
  oldDash();
@@ -149,7 +149,7 @@ const oldReport=renderReport;renderReport=function(){oldReport();const list=docs
 const oldBackup=renderBackup;renderBackup=function(){
  const result=oldBackup();const panel=root.querySelector('[data-action=export]')?.closest('.panel');if(!panel)return result;
  const out=panel.querySelector('[data-action=export]'),imp=panel.querySelector('[data-action=import]');const wrap=document.createElement('div');wrap.className='backup-actions';
- wrap.innerHTML='<div class="backup-card">'+icon('backup')+'<h3>Export Backup</h3><p>สำรองทะเบียน พาธไฟล์บน N: และประวัติ Revision</p></div><div class="backup-card">'+icon('upload')+'<h3>Import Backup</h3><p>ตรวจสอบและนำเข้าไฟล์สำรอง JSON</p></div><div class="backup-card">'+icon('trash')+'<h3>Recoverable Trash</h3><p>กู้คืนรายการที่ลบจากทะเบียน</p><button class="btn" id="jump-trash">ดูถังขยะ</button></div>';
+ wrap.innerHTML='<div class="backup-card">'+icon('backup')+'<h3>สำรองเฉพาะทะเบียน</h3><p>เก็บพาธไฟล์และประวัติ Revision ไม่รวมไฟล์แนบหรือภาพตัวอย่าง</p></div><div class="backup-card">'+icon('upload')+'<h3>Import Backup</h3><p>ตรวจสอบและนำเข้าไฟล์สำรอง JSON</p></div><div class="backup-card">'+icon('trash')+'<h3>Recoverable Trash</h3><p>กู้คืนรายการที่ลบจากทะเบียน</p><button class="btn" id="jump-trash">ดูถังขยะ</button></div>';
  wrap.children[0].append(out);wrap.children[1].append(imp);panel.before(wrap);panel.querySelector('.quick')?.remove();root.querySelector('#jump-trash').onclick=()=>{const h=[...root.querySelectorAll('h2')].find(x=>x.textContent.startsWith('ถังขยะ'));h?.scrollIntoView({block:'start'});};
  return result;
 };

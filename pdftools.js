@@ -2,7 +2,12 @@
 let pdfLoading;
 function loadPdf(){
   const add=src=>new Promise((ok,fail)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();fail(Error('โหลด '+src+' ไม่ได้'));};document.head.append(s);});
-  return pdfLoading||=add('pdf.worker.min.js').then(()=>add('pdf.min.js')).catch(e=>{pdfLoading=null;throw e;});
+  return pdfLoading||=add('pdf.worker.min.js?v=12').then(()=>add('pdf.min.js?v=12')).catch(e=>{pdfLoading=null;throw e;});
+}
+function isoPdfOptions(data){
+  const path=s=>new URL(s,document.baseURI).href;
+  return {data,isEvalSupported:false,enableXfa:false,useSystemFonts:true,
+    ...(location.protocol==='file:'?{}:{standardFontDataUrl:path('standard_fonts/'),cMapUrl:path('cmaps/'),cMapPacked:true,wasmUrl:path('wasm/')})};
 }
 // ค้นหาในเนื้อหา PDF และเปรียบเทียบข้อความระหว่าง Rev. (ไฟล์สแกนที่ไม่มีข้อความจะอ่านไม่ได้)
 (()=>{
@@ -15,7 +20,7 @@ function loadPdf(){
     if(cache.has(k))return cache.get(k);
     await loadPdf();
     const data=blob instanceof ArrayBuffer?blob.slice(0):await blob.arrayBuffer();
-    const pdf=await pdfjsLib.getDocument({data,isEvalSupported:false}).promise,out=[];
+    const pdf=await pdfjsLib.getDocument(isoPdfOptions(data)).promise,out=[];
     try{
       for(let i=1;i<=pdf.numPages;i++){
         const c=await(await pdf.getPage(i)).getTextContent();

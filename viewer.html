@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src https://syqjsilylrzwpluvnmlg.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="theme-color" content="#f8f6fc">
+  <title>อ่านเอกสาร · TOMS ISO</title>
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="viewer.webmanifest">
+  <link rel="stylesheet" href="reader.css?v=12">
+  <link rel="stylesheet" href="viewer.css?v=12">
+</head>
+<body class="read-portal">
+  <header class="portal-head"><div class="portal-wrap">
+    <div class="ir-row"><img src="icon-180.png" width="50" height="50" alt=""><div><b>TOMS ISO</b><small>DIGITAL CENTER</small></div></div>
+    <div class="ir-row"><span class="read-label"><i></i> อ่านอย่างเดียว</span><button type="button" id="signout" hidden>ออกจากระบบ</button></div>
+  </div></header>
+  <main class="portal-wrap">
+    <section id="login">
+      <div class="portal-art"><img src="qmr-mascot.png" alt="" width="172" height="172"><p>ISO 9001:2015 &nbsp; / &nbsp; ISO 45001:2018</p></div>
+      <form>
+        <h1>เปิดอ่านเอกสาร ISO</h1>
+        <p>เข้าสู่ระบบด้วยบัญชีผู้ดูที่ได้รับสิทธิ์จากบริษัท</p>
+        <label>อีเมล<input required type="email" name="email" autocomplete="username" placeholder="อีเมลที่ลงทะเบียนไว้"></label>
+        <label>รหัสผ่าน<input required type="password" name="password" autocomplete="current-password" placeholder="กรอกรหัสผ่าน"></label>
+        <button class="ir-main" type="submit">เข้าสู่ระบบ</button>
+        <div role="status" id="login-message"></div>
+      </form>
+    </section>
+    <section id="library" hidden>
+      <div class="portal-title">
+        <div><h1>คลังเอกสาร ISO</h1><p>เฉพาะฉบับที่เผยแพร่และมีสถานะ Active</p></div>
+        <button type="button" id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1.6 7M20 4v6h-6"/></svg>รีเฟรช</button>
+      </div>
+      <button id="resume" hidden></button>
+      <div class="shelf-tools">
+        <div id="shelves" role="group" aria-label="กลุ่มเอกสาร">
+          <button data-shelf="all" aria-pressed="true">ทั้งหมด <b>0</b></button>
+          <button data-shelf="star" aria-pressed="false">รายการโปรด <b>0</b></button>
+          <button data-shelf="recent" aria-pressed="false">เปิดล่าสุด <b>0</b></button>
+        </div>
+        <button type="button" id="clear-shelf" hidden></button>
+      </div>
+      <div class="portal-search">
+        <label class="search-control"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="filter" placeholder="ค้นหารหัส ชื่อเอกสาร หรือแผนก" aria-label="ค้นหา"></label>
+        <button type="button" id="toggle-filters" aria-expanded="false" aria-controls="refine">ตัวกรอง</button>
+        <div id="refine">
+          <select id="department" aria-label="แผนก"><option>ทุกแผนก</option></select>
+          <select id="language" aria-label="ภาษา"><option>ทุกภาษา</option></select>
+          <select id="doctype" aria-label="ประเภทเอกสาร"><option>ทุกประเภท</option></select>
+        </div>
+      </div>
+      <div class="portal-results"><p id="portal-status" role="status"></p>
+        <button type="button" id="reset-find" hidden>ล้างตัวกรอง</button>
+        <select id="sort-by" aria-label="เรียงลำดับ"><option value="code">เรียงตามรหัส</option><option value="issued">เผยแพร่ล่าสุด</option><option value="date">วันบังคับใช้ล่าสุด</option><option value="title">เรียงตามชื่อ</option></select>
+      </div>
+      <div class="catalog"></div>
+      <div id="no-results" hidden></div>
+      <button type="button" id="more" hidden>แสดงเพิ่มเติม</button>
+      <p id="memory-note"></p>
+    </section>
+  </main>
+  <footer class="portal-foot"><strong>UNCONTROLLED COPY</strong> · สำหรับอ่านบนเว็บไซต์เท่านั้น ห้ามบันทึกหรือส่งต่อ</footer>
+  <script src="iso-config.js?v=12"></script>
+  <script src="page-api.js?v=12"></script>
+  <script src="catalog.js?v=12"></script>
+  <script src="reader.js?v=12"></script>
+  <script src="viewer.js?v=12"></script>
+</body>
+</html>

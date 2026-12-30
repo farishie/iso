@@ -3,8 +3,7 @@
    Local registry remains usable; cloud updates use a version compare-and-swap. */
 (function(){
   'use strict';
-  const URL='https://syqjsilylrzwpluvnmlg.supabase.co';
-  const KEY='sb_publishable_BS9bVd-WzDnem5NQDungbg_CM6jomW0';
+  const {base:URL,key:KEY}=globalThis.window?.IsoConfig||{};
   const LIMIT=7*1024*1024; // leave headroom for JSONB whitespace and API overhead
   const idKey=id=>typeof id+':'+String(id);
   const ordered=(a,b)=>a<b?-1:a>b?1:0;
@@ -88,7 +87,7 @@
       </div>
       <p class="notice">เมื่อยืนยันซิงก์แล้ว การบันทึกทะเบียน การแก้ไข Revision และถังขยะจะซิงก์ขึ้น Cloud อัตโนมัติ ข้อมูลไม่ตรงกันจะหยุดซิงก์แทนการเขียนทับ</p>
     </div>
-    <p class="muted">Cloud เก็บทะเบียน ชื่อไฟล์ พาธ Shared Folder ประวัติ Revision การอนุมัติ และการรับทราบ ไม่เก็บไฟล์จริงบน N: หรือไฟล์เดิมใน Browser กรุณาสำรองโฟลเดอร์ N: แยกต่างหาก เก็บ Backup ต้นฉบับไว้</p>`;
+    <p class="muted">Cloud เก็บทะเบียน ชื่อไฟล์ พาธ Shared Folder ประวัติ Revision และการรับทราบ ไม่เก็บไฟล์จริงบน N: หรือไฟล์เดิมใน Browser ใช้เมนูเตรียมตัวอย่างแยกต่างหากสำหรับการเผยแพร่ภาพมีลายน้ำ กรุณาสำรองโฟลเดอร์ N: แยกต่างหาก เก็บ Backup ต้นฉบับไว้</p>`;
   document.body.append(dialog);
   function paint(){
     pill.classList.toggle('iso-cloud-ok',tone==='ok');
@@ -117,6 +116,12 @@
     paint();
   }
   pill.onclick=nav.onclick=open;
+  window.IsoCloud={
+    open,
+    id:()=>userSession?.user.id,
+    linked:()=>!!userSession&&linked&&!busy&&!pending,
+    token:authHeaders
+  };
   function readLocal(){
     if(!db)throw Error('ฐานข้อมูลใน Browser ยังไม่พร้อม');
     return new Promise((resolve,reject)=>{

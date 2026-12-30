@@ -1,0 +1,22 @@
+node_modules/
+.wrangler/
+dist/
+.env*
+.dev.vars*
+data.json
+*backup*.json
+*Backup*.json
+*BACKUP*.json
+*.zip
+*.pdf
+*.doc*
+*.xls*
+*.ppt*
+*.csv
+*.crdownload
+TOMS ISO Attachments/
+pdf.min.js
+pdf.worker.min.js
+cmaps/
+wasm/
+standard_fonts/
