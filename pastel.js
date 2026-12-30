@@ -62,7 +62,7 @@ download=function(blob,name){
 const colors=['#b69bdc','#e9abc8','#92cdb5','#9fc7e7','#f0d18a','#cfacd4','#bdc6d9'];
 const typeCode=t=>String(t||'').match(/\(([A-Z]+)\)$/)?.[1]||String(t||'—');
 const displayType=t=>typeCode(t)==='SP'?'เอกสารสนับสนุน / Support Doc (SP)':t;
-const needAction=d=>d.status!=='Obsolete'&&(!d.attachment||!d.effectiveDate||d.status!=='Active');
+const needAction=d=>d.status!=='Obsolete'&&(!TomsShareFiles.has(d)||!d.effectiveDate||d.status!=='Active');
 const hasHistory=d=>(d.revisionHistory||[]).length>0;
 // Retain existing filters and export, add optional filters without changing source records.
 const oldFind=findDocs;
@@ -145,11 +145,11 @@ const oldDocs=renderDocuments;renderDocuments=function(status){
 root.addEventListener('change',e=>{if(e.target.matches('.pick'))paginate();});
 root.addEventListener('click',e=>{if(e.target.closest('.toolbar'))queueMicrotask(()=>{if(root.querySelector('#doc-rows'))paginate();});});
 const oldRevision=renderRevision;renderRevision=function(){oldRevision();const s=document.createElement('input');s.type='search';s.className='search help-search';s.placeholder='ค้นหารหัส / ชื่อเอกสาร / Revision';s.setAttribute('aria-label','ค้นหา Revision');root.querySelector('.panel').before(s);s.oninput=()=>{const q=s.value.toLowerCase();root.querySelectorAll('tbody tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(q));};};
-const oldReport=renderReport;renderReport=function(){oldReport();const list=docs.filter(d=>!reportDep||getDepartments(d).includes(reportDep));const box=document.createElement('div');box.className='grid no-print';box.innerHTML=[['เอกสารทั้งหมด',list.length,'file'],['Active',list.filter(d=>d.status==='Active').length,'check'],['มีประวัติ Revision',list.filter(hasHistory).length,'history'],['ต้องตรวจสอบ',list.filter(d=>d.status!=='Obsolete'&&(!d.attachment||!d.effectiveDate)).length,'alert']].map(([label,n,sym])=>'<div class="stat"><div class="stat-top">'+label+'<span class="stat-icon">'+icon(sym)+'</span></div><strong>'+n+'</strong></div>').join('');root.querySelector('.section-head').after(box);};
+const oldReport=renderReport;renderReport=function(){oldReport();const list=docs.filter(d=>!reportDep||getDepartments(d).includes(reportDep));const box=document.createElement('div');box.className='grid no-print';box.innerHTML=[['เอกสารทั้งหมด',list.length,'file'],['Active',list.filter(d=>d.status==='Active').length,'check'],['มีประวัติ Revision',list.filter(hasHistory).length,'history'],['ต้องตรวจสอบ',list.filter(d=>d.status!=='Obsolete'&&(!TomsShareFiles.has(d)||!d.effectiveDate)).length,'alert']].map(([label,n,sym])=>'<div class="stat"><div class="stat-top">'+label+'<span class="stat-icon">'+icon(sym)+'</span></div><strong>'+n+'</strong></div>').join('');root.querySelector('.section-head').after(box);};
 const oldBackup=renderBackup;renderBackup=function(){
  const result=oldBackup();const panel=root.querySelector('[data-action=export]')?.closest('.panel');if(!panel)return result;
  const out=panel.querySelector('[data-action=export]'),imp=panel.querySelector('[data-action=import]');const wrap=document.createElement('div');wrap.className='backup-actions';
- wrap.innerHTML='<div class="backup-card">'+icon('backup')+'<h3>Export Backup</h3><p>สำรองทะเบียน เอกสารแนบ และประวัติ Revision</p></div><div class="backup-card">'+icon('upload')+'<h3>Import Backup</h3><p>ตรวจสอบและนำเข้าไฟล์สำรอง JSON</p></div><div class="backup-card">'+icon('trash')+'<h3>Recoverable Trash</h3><p>กู้คืนรายการที่ลบจากทะเบียน</p><button class="btn" id="jump-trash">ดูถังขยะ</button></div>';
+ wrap.innerHTML='<div class="backup-card">'+icon('backup')+'<h3>Export Backup</h3><p>สำรองทะเบียน พาธไฟล์บน N: และประวัติ Revision</p></div><div class="backup-card">'+icon('upload')+'<h3>Import Backup</h3><p>ตรวจสอบและนำเข้าไฟล์สำรอง JSON</p></div><div class="backup-card">'+icon('trash')+'<h3>Recoverable Trash</h3><p>กู้คืนรายการที่ลบจากทะเบียน</p><button class="btn" id="jump-trash">ดูถังขยะ</button></div>';
  wrap.children[0].append(out);wrap.children[1].append(imp);panel.before(wrap);panel.querySelector('.quick')?.remove();root.querySelector('#jump-trash').onclick=()=>{const h=[...root.querySelectorAll('h2')].find(x=>x.textContent.startsWith('ถังขยะ'));h?.scrollIntoView({block:'start'});};
  return result;
 };
