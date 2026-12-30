@@ -292,7 +292,7 @@ const nav=document.createElement("button");nav.className="nav";nav.dataset.page=
 $('[data-page="backup"]').before(nav);
 
 // ถังขยะ: เก็บเอกสารที่ลบไว้ใน store "settings"
-const done=(mode,work)=>new Promise((res,rej)=>{const tx=db.transaction(["documents","settings"],mode),r=work(tx);tx.oncomplete=()=>res(r?.result);tx.onerror=tx.onabort=()=>rej(tx.error);});
+const done=(mode,work)=>new Promise((res,rej)=>{const tx=db.transaction(["documents","settings"],mode),r=work(tx);tx.oncomplete=()=>{if(mode==="readwrite")window.dispatchEvent(new Event("iso-data-changed"));res(r?.result);};tx.onerror=tx.onabort=()=>rej(tx.error||Error("การทำงาน IndexedDB ถูกยกเลิก"));});
 deleteDoc=id=>done("readwrite",tx=>{const st=tx.objectStore("documents"),g=st.get(id);g.onsuccess=()=>{if(g.result)tx.objectStore("settings").put({key:"trash:"+id,doc:g.result,deletedAt:new Date().toISOString()});st.delete(id);};});
 const readTrash=async()=>(await done("readonly",tx=>tx.objectStore("settings").getAll())).filter(x=>x.key.startsWith("trash:"));
 const baseBackup=renderBackup;
