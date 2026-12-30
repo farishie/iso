@@ -49,7 +49,7 @@ async function migrateFiles(){
     }
   }
 }
-function saveDoc(doc){return new Promise((res,rej)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put(toBlobs(doc));tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
+function saveDoc(doc){return new Promise((res,rej)=>{const tx=db.transaction("documents","readwrite");tx.oncomplete=()=>{window.dispatchEvent(new Event("iso-data-changed"));res();};tx.onerror=tx.onabort=()=>rej(tx.error||Error("การบันทึก IndexedDB ถูกยกเลิก"));tx.objectStore("documents").put(toBlobs(doc));});}
 function deleteDoc(id){return new Promise((res,rej)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").delete(id);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
 function fmtDate(v){if(!v)return "—";const d=new Date(String(v).slice(0,10)+"T00:00:00");return Number.isNaN(d.getTime())?esc(v):d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});}
 function normalizeStatus(v){const t=String(v??"").trim().toLowerCase();return ["Draft","Review","Active","Obsolete"].find(x=>x.toLowerCase()===t)||(t?"Draft":"Active");}
@@ -216,6 +216,7 @@ async function handleBackupFileChange(e){
   }finally{
     input.value="";
     backupImportBusy=false;
+    window.dispatchEvent(new Event("iso-data-changed"));
     for(const {b,disabled,html} of original){b.disabled=disabled;b.removeAttribute("aria-busy");b.innerHTML=html;}
   }
 }
