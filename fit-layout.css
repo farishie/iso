@@ -1,0 +1,138 @@
+/* Fit all fields to the available workspace without horizontal table scrolling.
+   Screen only: keep the existing Audit Report print layout and page breaks. */
+@media screen {
+  #content.content { width:100%; max-width:none; min-width:0; box-sizing:border-box; }
+  #content :is(.panel,.grid,.section-head,.toolbar,.filters,.bento,.bento-card,.backup-card,.category,.stat,.field),
+  .topbar > *, .viewer-meta > *, .viewer-body, .form-grid > * {
+    min-width:0; max-width:100%; overflow-wrap:anywhere;
+  }
+  .topbar, #content :is(.section-head,.toolbar,.filters,.pagination,.bulk-steps),
+  .viewer-head,.viewer-foot { flex-wrap:wrap; }
+  #content :is(.btn,.badge,.cell-pill,.category small,.pending-row span),
+  .viewer-meta :is(b,small), .viewer-head h2, .breadcrumb {
+    white-space:normal; overflow-wrap:anywhere; max-width:100%;
+  }
+  .breadcrumb { overflow:visible; text-overflow:clip; }
+  #content :is(.grid,.category-grid,.backup-actions,.bento) > * { min-width:0; }
+  #content .category-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)); }
+  #content .backup-actions { grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr)); }
+  #content .bento { grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); }
+  #content .distribution { flex-wrap:wrap; }
+  #content .bulk-steps span { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+  #content :is(input,select,textarea), .form-grid :is(input,select,textarea) { max-width:100%; box-sizing:border-box; }
+  #content .filters select[data-f=type] { min-width:0; }
+  .viewer-meta { grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); }
+
+  /* Normal tables: every column participates in the available width. */
+  #content .table-wrap.fit-wrap {
+    width:100%; max-width:100%; min-width:0; box-sizing:border-box;
+    max-height:70vh; overflow:auto;
+  }
+  #content .table-wrap.fit-wrap table.fit-table {
+    width:100%!important; min-width:0!important; max-width:100%!important;
+    table-layout:fixed; border-spacing:0; box-sizing:border-box;
+  }
+  #content .table-wrap.fit-wrap table.fit-table :is(th,td) {
+    box-sizing:border-box; min-width:0!important; max-width:none!important;
+    white-space:normal!important; overflow-wrap:anywhere; word-break:normal;
+    vertical-align:top; padding:10px 8px!important;
+  }
+  #content .table-wrap.fit-wrap table.fit-table th { width:var(--fit-column-width,auto)!important; }
+  #content .table-wrap.fit-wrap table.fit-table td { width:auto!important; }
+  #content .table-wrap.fit-wrap table.fit-table td.doc-title { width:auto!important; min-width:0!important; max-width:none!important; }
+  #content .table-wrap.fit-wrap table.fit-table td:last-child {
+    position:static!important; z-index:auto; min-width:0!important;
+    max-width:none!important; box-shadow:none!important;
+  }
+  #content .table-wrap.fit-wrap table.fit-table :is(.btn,.badge,.cell-pill) {
+    max-width:100%; min-width:0; white-space:normal!important;
+    overflow-wrap:anywhere; box-sizing:border-box;
+  }
+  #content .table-wrap.fit-wrap table.fit-table .btn { margin:2px 2px 2px 0; }
+  #content .table-wrap.fit-wrap table.fit-table .fit-control-value {
+    display:block; color:var(--muted,#675b72); font-size:12px; line-height:1.45;
+    white-space:normal; overflow-wrap:anywhere; max-width:100%;
+  }
+  #content .table-wrap.fit-wrap table.fit-table [hidden] { display:none!important; }
+
+  /* For smaller workspaces switch to labelled records, preserving the
+     original cells, selection checkboxes, document links and row actions. */
+  #content .table-wrap.fit-wrap.fit-records {
+    overflow:visible!important; max-height:none; background:transparent;
+    border-radius:0;
+  }
+  #content .panel:has(> .table-wrap.fit-wrap.fit-records) {
+    background:transparent; border-color:transparent; box-shadow:none; overflow:visible;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table {
+    display:block; border:0; background:transparent;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table thead {
+    position:absolute; width:1px!important; height:1px!important; padding:0;
+    margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table tbody { display:block; width:100%; }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table tbody > tr:not([hidden]) {
+    display:grid; grid-template-columns:repeat(var(--fit-card-cols,2),minmax(0,1fr));
+    align-items:start; gap:12px 15px; min-width:0; width:100%;
+    position:relative; padding:15px; margin:0 0 10px; box-sizing:border-box;
+    border:1px solid var(--line,#e1d7eb); border-radius:15px;
+    background:var(--card,#fff); box-shadow:0 3px 12px #382b4908;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table tbody > tr:has(.pick:checked) {
+    border-color:#a78bcb; background:#f7f2fc; box-shadow:0 0 0 1px #cbb7e3;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table tbody td[data-fit-field] {
+    display:flex!important; flex-direction:column; align-items:flex-start; gap:4px;
+    grid-column:auto; order:0; width:auto!important; max-width:none!important; min-width:0!important;
+    height:auto!important; padding:0!important; border:0!important;
+    box-shadow:none!important; position:static!important; background:transparent!important;
+    text-align:left!important; white-space:normal!important; overflow-wrap:anywhere; font-size:13px;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table tbody td[data-fit-field]::before {
+    content:attr(data-fit-label)!important; display:block; color:#786b89; font-weight:600;
+    font-size:11px; line-height:1.35; max-width:100%; white-space:normal; overflow-wrap:anywhere;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table td[data-fit-field="code"] {
+    font-size:15px; font-weight:700; color:#493260;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table td[data-fit-field="title"] {
+    grid-column:1/-1; font-weight:600; font-size:14px; line-height:1.5;
+    padding:0 0 9px!important; border-bottom:1px solid #eee6f4!important;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table td[data-fit-field="type"] {
+    grid-column:1/-1;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table td[data-fit-field="pick"] {
+    justify-content:center; align-items:flex-start;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table td[data-fit-field="actions"] {
+    grid-column:1/-1; order:10; flex-direction:row; align-items:center;
+    flex-wrap:wrap; padding-top:9px!important; border-top:1px solid #eee6f4!important;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table td[data-fit-field="actions"]::before { content:none!important; }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table td[data-fit-field="empty"] {
+    grid-column:1/-1; display:block!important; text-align:center!important;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-table td[data-fit-field="empty"]::before { content:none!important; }
+  #content .table-wrap.fit-wrap.fit-records table.fit-bulk td[data-fit-field="title"] {
+    border:0!important; padding:0!important; font-weight:400;
+  }
+  #content .table-wrap.fit-wrap.fit-records table.fit-bulk td[data-fit-field="code"] { font-weight:400; }
+  #content .table-wrap.fit-wrap.fit-records table.fit-bulk td :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+    width:100%!important; min-width:0!important; max-width:100%!important; min-height:38px;
+  }
+
+  /* Card/table choice is now automatic. No obsolete switch offering an
+     overflowing table on narrow screens. Keep original filters and buttons. */
+  #content .panel:has(>.fit-wrap) .mobile-display-switch { display:none!important; }
+
+  @media (max-width:760px) {
+    #content .table-wrap.fit-wrap.fit-records table.fit-table tbody > tr:not([hidden]) { padding:12px; gap:10px; }
+    #content .table-wrap.fit-wrap.fit-records table.fit-table tbody td[data-fit-field="actions"] .btn { min-height:44px; }
+    #content .table-wrap.fit-wrap.fit-records table.fit-bulk td[data-fit-field] { grid-column:1/-1; }
+    #content .table-wrap.fit-wrap.fit-records table.fit-bulk td :is(input,select,textarea) { min-height:44px; }
+    #content .grid:not(.category-grid) { grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr)); }
+    #content .category-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr)); }
+  }
+}
