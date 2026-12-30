@@ -86,8 +86,7 @@ renderDocuments=function(status){
 // Import: สรุปผลให้ยืนยันก่อน และไม่สร้างรายการซ้ำ
 importBackup=async function(file){
   try{
-    const p=JSON.parse(await file.text());
-    if(!p||!Array.isArray(p.documents))throw Error("รูปแบบไฟล์ไม่ถูกต้อง");
+    const p=await parseBackupFile(file);
     const key=d=>docKey(d.code,d.type,d.language,d.title);
     const ids=new Set(docs.map(d=>d.id)),owner=new Map(docs.map(d=>[key(d),d.id]));
     const todo=[];let added=0,replaced=0,skipped=0;
