@@ -94,7 +94,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .dt-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;margin:0}
 .dt-bar select,.dt-bar input[name=t]{flex:1;min-width:200px;font-size:16px;padding:9px;border:1px solid #bbb;border-radius:8px}
 .dt-pdf{flex:1;overflow:auto;background:#eee;padding:8px;min-height:0}.dt-pdf canvas{display:block;width:100%;margin-bottom:8px}
-#date-open{position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;box-shadow:0 2px 10px #0003}
+#date-open{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9999;box-shadow:0 2px 10px #0003}
 </style>`);
 document.body.insertAdjacentHTML('beforeend','<button id="date-open" class="btn primary">📅 ใส่วันที่</button>');
 document.querySelector('#date-open').onclick=openDates;
