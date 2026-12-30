@@ -9,7 +9,7 @@ function findDocs(){
     return words.every(w=>text.includes(w))
       &&(!F.type||d.type===F.type)
       &&(!F.dep||getDepartments(d).includes(F.dep))
-      &&(!F.file||!!d.attachment===(F.file==="yes"))
+      &&(!F.file||TomsShareFiles.has(d)===(F.file==="yes"))
       &&(!F.lang||(d.language||"ไม่ระบุ")===F.lang)
       &&(!F.status||(F.status==="other"?!["Active","Review"].includes(d.status):d.status===F.status));
   });
@@ -160,6 +160,8 @@ importBackup=async function(file){
         trashKeys.add(t.key);trashPlan[index]={key:t.key,id:t.doc.id,recordBytes};
       }
     },{attachmentMode:"summary",onProgress:backupProgress("กำลังตรวจไฟล์")});
+    if(attachmentBytes>0)TomsShareFiles.requireRoot();
+    if(replaced&&baseline.some(d=>[d,...(d.revisionHistory||[])].some(x=>x.serverAttachment)))throw Error("ทะเบียนมีพาธ Shared Folder แล้ว กรุณาใช้ กู้ไฟล์แนบไป Shared Folder เพื่อไม่ให้พาธเดิมถูกทับ");
     const eligibleTrash=trashPlan.filter(t=>t&&!ids.has(t.id)).length;
     const summary=[
       "ตรวจสอบไฟล์สำรองสำเร็จ ("+backupSize(file.size)+")",
@@ -184,16 +186,17 @@ importBackup=async function(file){
         const p=plan[index];
         if(!p)return;
         if(raw.id!==p.rawId||backupPlanKey(raw)!==p.key||(raw.updatedAt||now)!==p.updatedAt||backupRecord(raw)!==p.recordBytes)throw Error("ไฟล์สำรองเปลี่ยนแปลงระหว่างนำเข้า กรุณาเลือกไฟล์ใหม่");
-        // Blob attachments are already decoded and can be stored directly in IndexedDB.
+        // Decoded files go to the selected Shared Folder; only metadata enters IndexedDB.
         const d=deserializeDoc({...raw,id:p.id,updatedAt:p.updatedAt,type:p.type});
-        await saveDoc(d);written++;
+        await saveDoc(await TomsShareFiles.externalize(d));written++;
       },
       async trash(t,index){
         const p=trashPlan[index];
         if(!p||p.key!==t.key||p.id!==t.doc?.id)throw Error("รายการถังขยะเปลี่ยนแปลงระหว่างนำเข้า");
         if(ids.has(p.id))return;
         if(backupRecord(t.doc)!==p.recordBytes)throw Error("ขนาดไฟล์แนบถังขยะเปลี่ยนแปลง");
-        await done("readwrite",tx=>{tx.objectStore("settings").put({...t,doc:toBlobs(deserializeDoc(t.doc))});});
+        const restored=await TomsShareFiles.externalize(deserializeDoc(t.doc));
+        await done("readwrite",tx=>{tx.objectStore("settings").put({...t,doc:toBlobs(restored)});});
         trashWritten++;
       }
     },{
@@ -239,14 +242,14 @@ picker.onchange=async()=>{
   const pairs=[],left=[],used=new Set();
   for(const file of picker.files){
     const name=baseName(file.name).toLowerCase();
-    const hit=docs.filter(d=>{const c=d.code.toLowerCase();return !d.attachment&&(name===c||name.startsWith(c+" ")||name.startsWith(c+"_"));});
+    const hit=docs.filter(d=>{const c=d.code.toLowerCase();return !TomsShareFiles.has(d)&&(name===c||name.startsWith(c+" ")||name.startsWith(c+"_"));});
     if(hit.length===1&&!used.has(hit[0].id)){used.add(hit[0].id);pairs.push([hit[0],file]);}else left.push(file.name);
   }
   picker.value="";
   const note=left.length?`\n\nจับคู่ไม่ได้ ${left.length} ไฟล์ (ให้แนบเองในหน้าแก้ไข):\n${left.slice(0,8).join("\n")}`:"";
   if(!pairs.length){alert("ไม่พบคู่ที่แนบได้"+note);return;}
   if(!confirm(`จะแนบ ${pairs.length} ไฟล์:\n${pairs.slice(0,8).map(([d,f])=>`${d.code} ← ${f.name}`).join("\n")}${note}`))return;
-  for(const [d,f] of pairs)await saveDoc({...d,attachment:await f.arrayBuffer(),fileName:f.name,updatedAt:new Date().toISOString()});
+  try{for(const [d,f] of pairs)await saveDoc({...d,...await TomsShareFiles.fields(f),updatedAt:new Date().toISOString()});}catch(err){alert("แนบไม่สำเร็จ: "+err.message);}
   docs=await allDocs();render();
 };
 const listPage=renderDocuments;
@@ -258,7 +261,7 @@ renderDocuments=function(status){
 const home=renderDashboard;
 renderDashboard=function(){
   home();
-  const none=docs.filter(d=>!d.attachment&&d.status!=="Obsolete").length;
+  const none=docs.filter(d=>!TomsShareFiles.has(d)&&d.status!=="Obsolete").length;
   if(!none)return;
   $("#content").insertAdjacentHTML("afterbegin",`<div class="notice">📎 มี ${none} เอกสารที่ยังไม่มีไฟล์แนบ <button class="btn" id="show-missing">ดูรายการ</button></div>`);
   $("#show-missing").onclick=()=>{F={...EMPTY,file:"no"};go("documents");};
@@ -275,7 +278,7 @@ function renderReport(){
   const rows=a=>a.map(d=>[d.code,d.title,d.language||"ไม่ระบุ",getDepartments(d).join(", "),d.revision||"00",d.status||"Draft",day(d.effectiveDate)]);
   const heads=["รหัส","ชื่อเอกสาร","ภาษา","แผนก","Rev.","สถานะ","วันบังคับใช้"];
   const byDep=(reportDep?[reportDep]:deps).map(x=>{const g=list.filter(d=>getDepartments(d).includes(x));return [x,...states.map(st=>g.filter(d=>(d.status||"Draft")===st).length),g.length];});
-  const issues=list.filter(d=>d.status!=="Obsolete").map(d=>[d.code,d.title,getDepartments(d).join(", "),[!d.attachment&&"ไม่มีไฟล์",!d.effectiveDate&&"ไม่มีวันบังคับใช้"].filter(Boolean).join(", ")]).filter(r=>r[3]);
+  const issues=list.filter(d=>d.status!=="Obsolete").map(d=>[d.code,d.title,getDepartments(d).join(", "),[!TomsShareFiles.has(d)&&"ไม่มีไฟล์",!d.effectiveDate&&"ไม่มีวันบังคับใช้"].filter(Boolean).join(", ")]).filter(r=>r[3]);
   shell("Audit Report",`<div class="section-head no-print"><select id="report-dep" class="search"><option value="">ทุกแผนก</option>${deps.map(d=>`<option ${d===reportDep?"selected":""}>${esc(d)}</option>`).join("")}</select><button class="btn primary" id="print">🖨️ พิมพ์ / บันทึกเป็น PDF</button></div>
   <h2>ทะเบียนควบคุมเอกสาร ${reportDep?`แผนก ${esc(reportDep)}`:"ทุกแผนก"}</h2><p>ข้อมูล ณ วันที่ ${new Date().toLocaleDateString("en-GB")} รวม ${list.length} รายการ</p>
   <div class="no-print"><h3>ต้องดำเนินการก่อน Audit (${issues.length})</h3><p class="muted">ใช้ตรวจภายใน ไม่รวมในฉบับพิมพ์</p>${table(["รหัส","ชื่อเอกสาร","แผนก","สิ่งที่ขาด / ต้องแก้"],issues)}</div>
@@ -502,15 +505,15 @@ function guessDoc(fileName){
   const longest=Math.max(0,...hits.filter(d=>name.includes(squash(d.title))).map(d=>squash(d.title).length));
   if(longest)narrow(d=>squash(d.title).length===longest&&name.includes(squash(d.title)));
   if(fileRev(fileName))narrow(d=>revCompare(fileName,d)===0);
-  narrow(d=>!d.attachment);
+  narrow(d=>!TomsShareFiles.has(d));
   if(hits.length!==1)return "";
-  return hits[0].attachment&&revCompare(fileName,hits[0])<0?"":hits[0].id;
+  return TomsShareFiles.has(hits[0])&&revCompare(fileName,hits[0])<0?"":hits[0].id;
 }
 picker.onchange=(e,list)=>{
   const files=list||[...picker.files];picker.value="";
   if(!files.length)return;
-  const sorted=[...docs].sort((a,b)=>!!a.attachment-!!b.attachment||a.code.localeCompare(b.code,undefined,{numeric:true}));
-  const options=sorted.map(d=>`<option value="${esc(d.id)}">${esc(`${d.code} | ${d.title} | ${d.language||"ไม่ระบุ"}${d.attachment?" (มีไฟล์แล้ว)":""}`)}</option>`).join("");
+  const sorted=[...docs].sort((a,b)=>Number(TomsShareFiles.has(a))-Number(TomsShareFiles.has(b))||a.code.localeCompare(b.code,undefined,{numeric:true}));
+  const options=sorted.map(d=>`<option value="${esc(d.id)}">${esc(`${d.code} | ${d.title} | ${d.language||"ไม่ระบุ"}${TomsShareFiles.has(d)?" (มีไฟล์แล้ว)":""}`)}</option>`).join("");
   const used=new Set();
   const modal=document.createElement("div");modal.className="viewer-backdrop";modal.id="match-viewer";
   modal.innerHTML=`<section class="viewer-modal" role="dialog" aria-modal="true" aria-label="จับคู่ไฟล์"><header class="viewer-head"><h2>จับคู่ไฟล์กับเอกสาร (${files.length} ไฟล์)</h2><button class="btn" data-x>✕ ปิด</button></header>
@@ -533,17 +536,17 @@ picker.onchange=(e,list)=>{
     const old=chosen.filter(x=>x[0]!=="__new");
     const stale=old.filter(([id,f])=>revCompare(f.name,docs.find(d=>d.id===id))<0);
     if(stale.length){alert(`ไฟล์ต่อไปนี้เป็น Rev. เก่ากว่าทะเบียน จึงยังไม่บันทึก:\n${stale.map(x=>x[1].name).join("\n")}\n\nให้เลือก “— ข้ามไฟล์นี้ —” แล้วเพิ่มที่ Revision Control > ดูประวัติ > เพิ่ม Rev. เก่า`);return;}
-    const over=old.filter(([id])=>docs.find(d=>d.id===id).attachment).length;
-    const newer=old.filter(([id,f])=>{const d=docs.find(d=>d.id===id);return d.attachment&&revCompare(f.name,d)>0;}).length;
+    const over=old.filter(([id])=>TomsShareFiles.has(docs.find(d=>d.id===id))).length;
+    const newer=old.filter(([id,f])=>{const d=docs.find(d=>d.id===id);return TomsShareFiles.has(d)&&revCompare(f.name,d)>0;}).length;
     if(!confirm(`แนบ ${chosen.length} ไฟล์${newer?`\nมี ${newer} รายการเป็น Rev. ใหม่ (เก็บฉบับเดิมไว้ในประวัติ)`:""}${over-newer?`\nมี ${over-newer} รายการที่จะแทนที่ไฟล์เดิม`:""}${added.length?`\nมี ${added.length} รายการที่จะสร้างใหม่ (สถานะ Draft)`:""}\nต้องการดำเนินการหรือไม่?`))return;
     e.target.disabled=true;
     try{
-      for(const {file,doc} of added)await saveDoc({...doc,attachment:await file.arrayBuffer()});
+      for(const {file,doc} of added)await saveDoc({...doc,...await TomsShareFiles.fields(file)});
       for(const [id,f] of old){
-        const d=docs.find(d=>d.id===id),now=new Date().toISOString(),next={...d,attachment:await f.arrayBuffer(),fileName:f.name,updatedAt:now};
-        if(d.attachment&&revCompare(f.name,d)>0){
+        const d=docs.find(d=>d.id===id),now=new Date().toISOString(),next={...d,...await TomsShareFiles.fields(f),updatedAt:now};
+        if(TomsShareFiles.has(d)&&revCompare(f.name,d)>0){
           next.revision=fileRev(f.name);
-          next.revisionHistory=[...(d.revisionHistory||[]),{revision:d.revision||"00",code:d.code,language:d.language||"ไม่ระบุ",title:d.title,type:d.type,departments:getDepartments(d),status:d.status||"Draft",effectiveDate:d.effectiveDate||"",reviewDate:d.reviewDate||"",note:d.note||"",attachment:d.attachment,fileName:d.fileName||"",archivedAt:now,changeNote:`อัปโหลดไฟล์ ${f.name}`}];
+          next.revisionHistory=[...(d.revisionHistory||[]),{revision:d.revision||"00",code:d.code,language:d.language||"ไม่ระบุ",title:d.title,type:d.type,departments:getDepartments(d),status:d.status||"Draft",effectiveDate:d.effectiveDate||"",reviewDate:d.reviewDate||"",note:d.note||"",attachment:d.attachment,serverAttachment:d.serverAttachment||null,fileName:d.fileName||"",archivedAt:now,changeNote:`อัปโหลดไฟล์ ${f.name}`}];
           const dates=extras.dates(files.indexOf(f));
           if(dates.effectiveDate)next.effectiveDate=dates.effectiveDate;
           if(dates.reviewDate)next.reviewDate=dates.reviewDate;
@@ -573,7 +576,7 @@ async function codeFromPdf(file){
     if(!found.length)return null;
     found.sort((a,b)=>a.at-b.at);
     const code=found[0].d.code,same=found.filter(x=>x.d.code===code);
-    return {code,id:same.length===1&&!same[0].d.attachment?same[0].d.id:"",many:new Set(found.map(x=>x.d.code)).size>1};
+    return {code,id:same.length===1&&!TomsShareFiles.has(same[0].d)?same[0].d.id:"",many:new Set(found.map(x=>x.d.code)).size>1};
   }finally{pdf.destroy();}
 }
 const openMatch=picker.onchange;
@@ -588,7 +591,7 @@ picker.onchange=async(e,list)=>{
     if(selects[i].value==="__new")continue;
     if(selects[i].value){
       const d=docs.find(d=>d.id===selects[i].value),c=revCompare(files[i].name,d),rev=fileRev(files[i].name);
-      note.textContent=c?`${c>0&&d.attachment?"✅ จับคู่จากชื่อไฟล์ เป็น Rev. ใหม่":"⚠️ จับคู่จากชื่อไฟล์ แต่ Rev. ไม่ตรง"} (ไฟล์ ${rev} / ทะเบียน ${d.revision||"00"})`:d.attachment?"⚠️ จับคู่จากชื่อไฟล์ จะแทนที่ไฟล์เดิม":"✅ จับคู่จากชื่อไฟล์";
+      note.textContent=c?`${c>0&&TomsShareFiles.has(d)?"✅ จับคู่จากชื่อไฟล์ เป็น Rev. ใหม่":"⚠️ จับคู่จากชื่อไฟล์ แต่ Rev. ไม่ตรง"} (ไฟล์ ${rev} / ทะเบียน ${d.revision||"00"})`:TomsShareFiles.has(d)?"⚠️ จับคู่จากชื่อไฟล์ จะแทนที่ไฟล์เดิม":"✅ จับคู่จากชื่อไฟล์";
       continue;
     }
     if(!/\.pdf$/i.test(files[i].name)){note.textContent="⚠️ กรุณาเลือกเอง";continue;}
@@ -648,14 +651,14 @@ function matchExtras(modal,files,selects){
     if(!s.value)return hits.length?"check":"missing";
     const d=docs.find(d=>d.id===s.value),c=revCompare(files[i].name,d);
     const warned=s.parentElement.querySelector("small.muted")?.textContent.startsWith("⚠️");
-    return c<0||(d.attachment&&c===0)||(hits.length&&!hits.includes(d))||warned?"check":"ok";
+    return c<0||(TomsShareFiles.has(d)&&c===0)||(hits.length&&!hits.includes(d))||warned?"check":"ok";
   };
   modal.refresh=()=>{
     const n={ok:0,check:0,missing:0,new:0};
     selects.forEach((s,i)=>{
       n[state(s,i)]++;
       const d=docs.find(d=>d.id===s.value);
-      boxes[i].dates.hidden=!(d&&d.attachment&&revCompare(files[i].name,d)>0);
+      boxes[i].dates.hidden=!(d&&TomsShareFiles.has(d)&&revCompare(files[i].name,d)>0);
       boxes[i].fresh.hidden=s.value!=="__new";
     });
     summary.textContent=`✅ สำเร็จ ${n.ok}  •  ⚠️ ต้องตรวจ ${n.check}  •  ❓ ไม่พบรหัส ${n.missing}${n.new?`  •  ➕ สร้างใหม่ ${n.new}`:""}`;
@@ -719,7 +722,7 @@ saveDoc=function(doc){
   // ไม่นับการ Import Backup / กู้จากถังขยะ ซึ่งคงเวลา updatedAt เดิม
   const fresh=Date.now()-Date.parse(doc.updatedAt)<60000;
   const logged=(doc.uploadLog||[]).some(x=>x.at===doc.updatedAt);
-  if(fresh&&!logged&&doc.attachment&&doc.attachment!==prev?.attachment)
+  if(fresh&&!logged&&TomsShareFiles.has(doc)&&(doc.attachment!==prev?.attachment||doc.serverAttachment?.path!==prev?.serverAttachment?.path))
     doc={...doc,uploadLog:[...(doc.uploadLog||[]),{at:doc.updatedAt,fileName:doc.fileName||"",revision:doc.revision||"00",replaced:prev?.fileName||""}]};
   return storeDoc(doc);
 };

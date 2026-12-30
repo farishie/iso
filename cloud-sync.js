@@ -64,7 +64,7 @@
   document.querySelector('[data-page="backup"]')?.before(nav);
   const dialog=document.createElement('dialog');dialog.className='iso-cloud-dialog';
   dialog.innerHTML=`
-    <div class="iso-cloud-head"><div><h2>Cloud Sync · Supabase</h2><small>ทะเบียน ISO และประวัติ Revision (ไม่รวมไฟล์แนบ)</small></div><button type="button" class="btn" data-cloud="close" aria-label="ปิด">✕</button></div>
+    <div class="iso-cloud-head"><div><h2>Cloud Sync · Supabase</h2><small>ทะเบียน ISO ประวัติ Revision และพาธไฟล์ N: (ไม่รวมไฟล์จริง)</small></div><button type="button" class="btn" data-cloud="close" aria-label="ปิด">✕</button></div>
     <div class="iso-cloud-status" role="status" aria-live="polite"></div>
     <form class="iso-cloud-login">
       <div class="field"><label for="iso-cloud-email">อีเมลบัญชี ISO Auth</label><input id="iso-cloud-email" type="email" autocomplete="username" required></div>
@@ -88,7 +88,7 @@
       </div>
       <p class="notice">เมื่อยืนยันซิงก์แล้ว การบันทึกทะเบียน การแก้ไข Revision และถังขยะจะซิงก์ขึ้น Cloud อัตโนมัติ ข้อมูลไม่ตรงกันจะหยุดซิงก์แทนการเขียนทับ</p>
     </div>
-    <p class="muted">Cloud เก็บเฉพาะรายละเอียดทะเบียน ชื่อไฟล์ ประวัติ Revision การอนุมัติ และการรับทราบ ไฟล์แนบจริงยังอยู่ในเครื่องหรือไฟล์ Backup เดิม เก็บ Backup ต้นฉบับไว้ ห้ามล้าง Browser เพื่อทดลองกู้คืน</p>`;
+    <p class="muted">Cloud เก็บทะเบียน ชื่อไฟล์ พาธ Shared Folder ประวัติ Revision การอนุมัติ และการรับทราบ ไม่เก็บไฟล์จริงบน N: หรือไฟล์เดิมใน Browser กรุณาสำรองโฟลเดอร์ N: แยกต่างหาก เก็บ Backup ต้นฉบับไว้</p>`;
   document.body.append(dialog);
   function paint(){
     pill.classList.toggle('iso-cloud-ok',tone==='ok');
@@ -231,7 +231,7 @@
       if(!explicit)return;
       const confirmText=remote
         ?'ทะเบียนต่างกัน: เครื่องนี้ '+snapshot.documents.length+' รายการ, Cloud '+remote.payload.documents.length+' รายการ\nต้องการบันทึกทะเบียนเครื่องนี้แทนทะเบียน Cloud และเปิดซิงก์อัตโนมัติหรือไม่? Cloud จะเก็บข้อมูลก่อนหน้าไว้อีก 1 รุ่น แนะนำดาวน์โหลดข้อมูล Cloud ก่อน'
-        :'นำทะเบียนเครื่องนี้ '+snapshot.documents.length+' รายการ และถังขยะ '+snapshot.trash.length+' รายการขึ้น Supabase โปรเจกต์ ISO (ไม่รวมไฟล์แนบ) และเปิดซิงก์อัตโนมัติใช่หรือไม่?';
+        :'นำทะเบียนเครื่องนี้ '+snapshot.documents.length+' รายการ และถังขยะ '+snapshot.trash.length+' รายการขึ้น Supabase โปรเจกต์ ISO (ไม่รวมไฟล์จริง) และเปิดซิงก์อัตโนมัติใช่หรือไม่?';
       if(!confirm(confirmText)){setStatus('ยังไม่ส่งข้อมูลขึ้น Cloud');return;}
     }
     const bytes=new TextEncoder().encode(JSON.stringify(snapshot)).length;
@@ -240,7 +240,7 @@
     if(!Number.isInteger(result?.version)||result.version!==(remote?.version||0)+1)throw Error('ไม่ได้รับการยืนยันเวอร์ชันใหม่ กรุณาตรวจสอบสถานะ Cloud');
     remote={version:result.version,updated_at:result.updated_at,payload:snapshot}; remoteHash=h;
     linked=true;pending=change!==stamp;
-    setStatus('ซิงก์สำเร็จ '+snapshot.documents.length+' รายการ • ไม่รวมไฟล์แนบ','ok');
+    setStatus('ซิงก์สำเร็จ '+snapshot.documents.length+' รายการ • ไม่รวมไฟล์จริง','ok');
   }
   async function restore(){
     if(!remote)throw Error('ไม่มีทะเบียน Cloud');
@@ -249,11 +249,11 @@
     if(nonempty(local))throw Error('ไม่อนุญาตให้กู้ทับทะเบียนที่มีอยู่ในเครื่อง');
     await fetchRemote();
     if(!remote||!nonempty(remote.payload))throw Error('ไม่มีทะเบียน Cloud ให้กู้');
-    if(!confirm('กู้ '+remote.payload.documents.length+' เอกสาร และ '+remote.payload.trash.length+' รายการถังขยะลงเครื่องว่างนี้หรือไม่? ไม่มีไฟล์แนบจริง'))return;
+    if(!confirm('กู้ '+remote.payload.documents.length+' เอกสาร และ '+remote.payload.trash.length+' รายการถังขยะลงเครื่องว่างนี้หรือไม่? ต้องเชื่อม Shared Folder เพื่อเปิดไฟล์จริง'))return;
     await restoreLocal(remote.payload);
     docs=await allDocs();render();local=await readLocal();
     if(await hash(local)!==remoteHash){linked=false;throw Error('กู้ทะเบียนแล้ว แต่ข้อมูลยังไม่ตรงกับ Cloud กรุณาตรวจสอบ');}
-    linked=true;pending=false;setStatus('กู้ทะเบียน Cloud สำเร็จ '+local.documents.length+' รายการ • ไม่รวมไฟล์แนบ','ok');
+    linked=true;pending=false;setStatus('กู้ทะเบียน Cloud สำเร็จ '+local.documents.length+' รายการ • ไม่รวมไฟล์จริง','ok');
   }
   async function signout(){
     clearTimeout(timer);

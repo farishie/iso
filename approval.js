@@ -2,7 +2,7 @@
 (()=>{
   const STEPS=['จัดทำ','ทบทวน','อนุมัติ'];
   const rev=d=>String(d.revision||'00');
-  const sign=d=>`${d.fileName||''}|${d.attachment?.size??d.attachment?.byteLength??0}`;
+  const sign=d=>`${d.fileName||''}|${TomsShareFiles.size(d)}`;
   const stale=d=>!!d.approval?.steps.length&&d.approval.file!==sign(d);
   const stepsOf=d=>d.approval&&!stale(d)?d.approval.steps:[];
   // คงผลอนุมัติเมื่อแก้ไขข้อมูล และย้ายเข้าประวัติเมื่อเปลี่ยน Rev.
