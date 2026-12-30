@@ -58,12 +58,12 @@ function openDates(){
     view.textContent='';out.textContent='';input.value='';input.disabled=!d;
     if(!d){view.textContent='ไม่มีเอกสารที่ต้องใส่วันที่แล้ว';return;}
     if(d.effectiveDate)input.value=d.effectiveDate.split('-').reverse().join('/');
-    if(!d.attachment){view.textContent='เอกสารนี้ไม่มีไฟล์แนบ';return;}
+    if(!TomsShareFiles.has(d)){view.textContent='เอกสารนี้ไม่มีไฟล์แนบ';return;}
     if(!/\.pdf$/i.test(d.fileName||'')){view.textContent='ไฟล์แนบไม่ใช่ PDF: '+d.fileName;return;}
     view.textContent='กำลังเปิด PDF…';
     try{
       await loadPdf();
-      const pdf=await pdfjsLib.getDocument({data:await new Blob([d.attachment]).arrayBuffer(),isEvalSupported:false}).promise;
+      const pdf=await pdfjsLib.getDocument({data:await new Blob([await TomsShareFiles.resolve(d)]).arrayBuffer(),isEvalSupported:false}).promise;
       if(me!==run)return;
       view.textContent='';
       for(let i=1;i<=pdf.numPages&&me===run;i++){
