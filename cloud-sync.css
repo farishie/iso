@@ -1,0 +1,24 @@
+.iso-cloud-pill{cursor:pointer;border:1px solid transparent;font:inherit;font-size:10px;font-weight:700;color:#235d43}
+.iso-cloud-pill:hover,.iso-cloud-pill:focus-visible{border-color:#8c6bb0;outline-offset:3px}
+.iso-cloud-pill.iso-cloud-ok{background:#d1ecdf;color:#20583c}
+.iso-cloud-pill.iso-cloud-warn{background:#fff0ce;color:#79500c}
+.iso-cloud-dialog{width:min(570px,94vw);max-height:90dvh;overflow:auto;border:1px solid #ded2ea;border-radius:18px;padding:20px;background:#faf8fc;color:var(--ink,#433450);box-shadow:0 20px 80px #39284955;box-sizing:border-box}
+.iso-cloud-dialog::backdrop{background:#39284983}
+.iso-cloud-dialog [hidden]{display:none!important}
+.iso-cloud-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.iso-cloud-head h2{font-size:19px;margin:0 0 4px;overflow-wrap:anywhere}
+.iso-cloud-head small,.iso-cloud-dialog p{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.iso-cloud-status{padding:12px;border-radius:12px;background:#eee6f8;margin:14px 0;overflow-wrap:anywhere}
+.iso-cloud-status[data-tone="ok"]{background:#d8eee1;color:#20583c}
+.iso-cloud-status[data-tone="warn"]{background:#fbecc7;color:#79500c}
+.iso-cloud-login{display:grid;gap:11px}
+.iso-cloud-dialog .field{min-width:0}
+.iso-cloud-dialog input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.iso-cloud-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:9px}
+.iso-cloud-summary>div{background:white;border:1px solid #e8deef;border-radius:12px;padding:11px;min-width:0}
+.iso-cloud-summary small,.iso-cloud-summary strong{display:block;overflow-wrap:anywhere}
+.iso-cloud-summary strong{font-size:16px;margin-top:5px}
+.iso-cloud-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:13px 0}
+.iso-cloud-dialog .btn{white-space:normal;overflow-wrap:anywhere}
+.iso-cloud-nav{gap:10px}
+@media(max-width:760px){.iso-cloud-dialog{padding:15px}.iso-cloud-pill{font-size:9px}.iso-cloud-buttons .btn{min-height:44px}}
