@@ -83,29 +83,123 @@ renderDocuments=function(status){
   $("#content .toolbar").prepend(b);
 };
 
-// Import: สรุปผลให้ยืนยันก่อน และไม่สร้างรายการซ้ำ
+// Large-backup restore: validate/preview in one bounded-memory pass, then
+// apply the approved plan one record at a time in a second pass.
+function backupRecord(raw){
+  if(!raw||typeof raw!=="object"||Array.isArray(raw)||
+     typeof raw.code!=="string"||!raw.code.trim()||
+     typeof raw.title!=="string"||!raw.title.trim())throw Error("พบรายการที่ไม่มีรหัสหรือชื่อเอกสาร");
+  if(raw.id!=null&&typeof raw.id!=="string"&&typeof raw.id!=="number")throw Error("ID เอกสารไม่ถูกต้อง");
+  if(raw.revisionHistory!=null&&!Array.isArray(raw.revisionHistory))throw Error("Revision History ไม่ถูกต้อง");
+  let bytes=0;
+  for(const x of [raw,...(raw.revisionHistory||[])]){
+    if(!x||typeof x!=="object"||Array.isArray(x))throw Error("ข้อมูล Revision ไม่ถูกต้อง");
+    const v=x.attachment;
+    if(v==null)continue;
+    if(typeof v==="string"){
+      if(v.length%4!==0||/[^A-Za-z0-9+/=]/.test(v)||/=[^=]/.test(v)||/={3,}$/.test(v))throw Error("ไฟล์แนบ Base64 ไม่สมบูรณ์ใน "+raw.code);
+      bytes+=v.length/4*3-(v.endsWith("==")?2:v.endsWith("=")?1:0);
+    }else if(Array.isArray(v)){
+      if(v.some(n=>!Number.isInteger(n)||n<0||n>255))throw Error("ไฟล์แนบแบบเดิมไม่สมบูรณ์ใน "+raw.code);
+      bytes+=v.length;
+    }else throw Error("ชนิดไฟล์แนบไม่รองรับใน "+raw.code);
+  }
+  return bytes;
+}
+function backupProgress(phase){
+  let last=-1;
+  return (read,total)=>{
+    const pct=Math.min(100,Math.floor(read/total*100));
+    if(pct===last)return;last=pct;
+    document.querySelectorAll('[data-action="import"][aria-busy="true"]').forEach(b=>{b.textContent=phase+" "+pct+"%";});
+  };
+}
+function backupPlanKey(d){return docKey(d.code,normalizeDocumentType(d.type),d.language,d.title);}
+function backupSnapshot(list){
+  return JSON.stringify(list.map(d=>[typeof d.id,d.id,d.updatedAt||"",backupPlanKey(d),d.revision||""]).sort((a,b)=>String(a[1]).localeCompare(String(b[1]))));
+}
+function backupSize(bytes){
+  return bytes>=1024**3?(bytes/1024**3).toFixed(2)+" GiB":(bytes/1024**2).toFixed(1)+" MiB";
+}
 importBackup=async function(file){
+  let written=0,trashWritten=0,writing=false;
   try{
-    const p=await parseBackupFile(file);
-    const key=d=>docKey(d.code,d.type,d.language,d.title);
-    const ids=new Set(docs.map(d=>d.id)),owner=new Map(docs.map(d=>[key(d),d.id]));
-    const todo=[];let added=0,replaced=0,skipped=0;
-    for(const raw of p.documents){
-      const d=deserializeDoc({...raw,id:raw.id||crypto.randomUUID(),updatedAt:raw.updatedAt||new Date().toISOString()});
-      d.type=normalizeDocumentType(d.type);
-      if(owner.has(key(d))&&owner.get(key(d))!==d.id){skipped++;continue;}
-      ids.has(d.id)?replaced++:added++;
-      ids.add(d.id);owner.set(key(d),d.id);todo.push(d);
-    }
-    if(!confirm(`ไฟล์สำรองวันที่ ${fmtDate(p.exportedAt)}\nเพิ่มใหม่ ${added} รายการ\nเขียนทับของเดิม ${replaced} รายการ\nข้ามเพราะซ้ำ ${skipped} รายการ\n\nต้องการนำเข้าหรือไม่?`))return;
+    if(!db)throw Error("ฐานข้อมูลยังไม่พร้อม กรุณารอสักครู่");
+    if(!window.TomsBackupStream)throw Error("โมดูลอ่านไฟล์ยังไม่พร้อม กรุณา Ctrl+F5 แล้วลองใหม่");
+    const baseline=await allDocs(),snapshot=backupSnapshot(baseline);
+    const byId=new Map(baseline.map(d=>[d.id,d])),ids=new Set(byId.keys()),owner=new Map(baseline.map(d=>[backupPlanKey(d),d.id]));
+    const seenIds=new Set(),plan=[],trashPlan=[],trashKeys=new Set();
+    let added=0,replaced=0,skipped=0,attachmentBytes=0;
+    const now=new Date().toISOString();
+    const scanned=await TomsBackupStream.walk(file,{
+      documents(raw,index){
+        attachmentBytes+=backupRecord(raw);
+        const id=raw.id||crypto.randomUUID(),type=normalizeDocumentType(raw.type);
+        const key=backupPlanKey({...raw,type});
+        if(seenIds.has(id))throw Error("พบ ID เอกสารซ้ำในไฟล์สำรอง: "+raw.code);
+        seenIds.add(id);
+        const previous=byId.get(id);
+        if(owner.has(key)&&owner.get(key)!==id){plan[index]=null;skipped++;return;}
+        if(previous){
+          const oldKey=backupPlanKey(previous);
+          if(oldKey!==key&&owner.get(oldKey)===id)owner.delete(oldKey);
+        }
+        ids.has(id)?replaced++:added++;
+        ids.add(id);owner.set(key,id);
+        plan[index]={id,key,type,updatedAt:raw.updatedAt||now,rawId:raw.id};
+      },
+      trash(t,index){
+        if(!t.doc||typeof t.key!=="string"||!t.key.startsWith("trash:"))throw Error("รูปแบบถังขยะไม่ถูกต้อง");
+        attachmentBytes+=backupRecord(t.doc);
+        if(t.doc.id==null||t.key!=="trash:"+t.doc.id)throw Error("ID ถังขยะไม่ถูกต้อง");
+        if(trashKeys.has(t.key))throw Error("พบรายการถังขยะซ้ำ");
+        trashKeys.add(t.key);trashPlan[index]={key:t.key,id:t.doc.id};
+      }
+    },{onProgress:backupProgress("กำลังตรวจไฟล์")});
+    const eligibleTrash=trashPlan.filter(t=>t&&!ids.has(t.id)).length;
+    const summary=[
+      "ตรวจสอบไฟล์สำรองสำเร็จ ("+backupSize(file.size)+")",
+      "วันที่สำรอง "+fmtDate(scanned.header.exportedAt),
+      "เอกสารทั้งหมด "+scanned.counts.documents+" รายการ",
+      "ไฟล์แนบรวมฉบับเก่า/ถังขยะโดยประมาณ "+backupSize(attachmentBytes),
+      "เพิ่มใหม่ "+added+" รายการ",
+      "เขียนทับ ID เดิม "+replaced+" รายการ",
+      "ข้ามเพราะซ้ำ "+skipped+" รายการ",
+      "นำเข้าถังขยะ "+eligibleTrash+" รายการ",
+      "",
+      "ระบบจะอ่านไฟล์ทีละส่วน ไม่ลบรายการอื่นในทะเบียน",
+      "กรุณาสำรองข้อมูลปัจจุบันไว้ก่อน หากพื้นที่ไม่พอหรือหยุดระหว่างบันทึก อาจนำเข้าได้บางส่วน",
+      "ต้องการนำเข้าตามรายการนี้หรือไม่?"
+    ].join("\n");
+    if(!confirm(summary))return;
+    if(backupSnapshot(await allDocs())!==snapshot)throw Error("ทะเบียนมีการเปลี่ยนแปลงระหว่างตรวจสอบ กรุณาเริ่มนำเข้าใหม่");
+    writing=true;
     window.restoring=true;
-    try{for(const d of todo)await saveDoc(d);}finally{window.restoring=false;}
-    for(const t of p.trash||[]){
-      if(!String(t.key).startsWith("trash:")||todo.some(d=>d.id===t.doc.id)||docs.some(d=>d.id===t.doc.id))continue;
-      await done("readwrite",tx=>{tx.objectStore("settings").put({...t,doc:toBlobs(deserializeDoc(t.doc))});});
-    }
-    docs=await allDocs();render();alert("นำเข้าข้อมูลสำเร็จ");
-  }catch(e){alert("นำเข้าไม่สำเร็จ: "+e.message);}
+    const applied=await TomsBackupStream.walk(file,{
+      async documents(raw,index){
+        const p=plan[index];
+        if(!p)return;
+        if(raw.id!==p.rawId||backupPlanKey(raw)!==p.key||(raw.updatedAt||now)!==p.updatedAt)throw Error("ไฟล์สำรองเปลี่ยนแปลงระหว่างนำเข้า กรุณาเลือกไฟล์ใหม่");
+        const d=deserializeDoc({...raw,id:p.id,updatedAt:p.updatedAt,type:p.type});
+        await saveDoc(d);written++;
+      },
+      async trash(t,index){
+        const p=trashPlan[index];
+        if(!p||p.key!==t.key||p.id!==t.doc?.id)throw Error("รายการถังขยะเปลี่ยนแปลงระหว่างนำเข้า");
+        if(ids.has(p.id))return;
+        await done("readwrite",tx=>{tx.objectStore("settings").put({...t,doc:toBlobs(deserializeDoc(t.doc))});});
+        trashWritten++;
+      }
+    },{onProgress:backupProgress("กำลังนำเข้า")});
+    if(applied.counts.documents!==scanned.counts.documents||applied.counts.trash!==scanned.counts.trash)throw Error("จำนวนรายการในไฟล์เปลี่ยนแปลง");
+    docs=await allDocs();render();
+    alert("นำเข้าสำเร็จ "+written+" รายการ"+(trashWritten?" และถังขยะ "+trashWritten+" รายการ":"")+(skipped?" (ข้ามซ้ำ "+skipped+" รายการ)":""));
+  }catch(e){
+    if(writing){try{docs=await allDocs();render();}catch{}}
+    alert("นำเข้าไม่สำเร็จ: "+(e?.message||e)+(writing?"\nบันทึกสำเร็จก่อนหยุด "+written+" รายการ และถังขยะ "+trashWritten+" รายการ ข้อมูลอื่นไม่ได้ถูกลบ สามารถตรวจสอบและนำเข้าใหม่ได้":"\nยังไม่มีการเปลี่ยนแปลงเอกสารในทะเบียน"));
+  }finally{
+    if(writing)window.restoring=false;
+  }
 };
 
 // เพิ่มเอกสารเร็วขึ้น: จำค่าล่าสุด บันทึกแล้วเพิ่มต่อ และทำสำเนา
@@ -233,7 +327,7 @@ encodeAttachment=value=>{
 };
 const oldDeserialize=deserializeDoc;
 deserializeDoc=raw=>{
-  const decode=v=>typeof v==="string"?Uint8Array.from(atob(v),c=>c.charCodeAt(0)).buffer:v;
+  const decode=v=>typeof v==="string"?(window.TomsBackupStream?TomsBackupStream.decodeAttachment(v):Uint8Array.from(atob(v),c=>c.charCodeAt(0)).buffer):v;
   return oldDeserialize({...raw,attachment:decode(raw.attachment),revisionHistory:(raw.revisionHistory||[]).map(h=>({...h,attachment:decode(h.attachment)}))});
 };
 exportBackup=async function(){
