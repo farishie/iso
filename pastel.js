@@ -26,8 +26,7 @@ const paths={
  arrow:'<path d="m9 5 7 7-7 7"/>'
 };
 const icon=(name,big=false)=>'<svg aria-hidden="true" class="icon'+(big?' big':'')+'" viewBox="0 0 24 24">'+(paths[name]||paths.file)+'</svg>';
-const bunny='<img src="bunny.svg" alt="" aria-hidden="true" style="width:100%;height:100%;object-fit:contain">';
-document.querySelector('.brand-mark').innerHTML=bunny;
+const brandLogo='<img class="brand-logo" src="toms-iso-logo.png" alt="" aria-hidden="true" width="128" height="128">';
 const navs={dashboard:['home','Dashboard','ภาพรวมระบบ'],documents:['file','Document Center','ทะเบียนเอกสาร'],categories:['layers','Document Categories','ประเภทเอกสาร'],revision:['history','Revision Control','ประวัติการแก้ไข'],departments:['users','Departments','แผนก'],report:['report','Audit Report','รายงานตรวจติดตาม'],backup:['backup','Backup & Restore','สำรองและกู้คืน'],help:['help','Help & Guide','คู่มือใช้งาน']};
 document.querySelectorAll('.nav').forEach(b=>{
  const [sym,title,sub]=navs[b.dataset.page]||['file',b.textContent.trim(),''];
@@ -83,7 +82,7 @@ const oldDash=renderDashboard;
 renderDashboard=function(){
  oldDash();
  const hero=root.querySelector('.welcome');
- hero.innerHTML='<div class="hero-art">'+bunny+'</div><div><h2>TOMS ISO DIGITAL CENTER</h2><p>My QMR Workspace · ศูนย์กลางควบคุมเอกสาร</p><span class="welcome-tag">ISO 9001:2015 / ISO 45001:2018</span></div>';
+ hero.innerHTML='<div class="hero-art">'+brandLogo+'</div><div><h2>TOMS ISO DIGITAL CENTER</h2><p>My QMR Workspace · ศูนย์กลางควบคุมเอกสาร</p><span class="welcome-tag">ISO 9001:2015 / ISO 45001:2018</span></div>';
  const grid=root.querySelector('.welcome~.grid'),cards=[...grid.children];
  const definitions=[['file','เอกสารทั้งหมด',docs.length,'รายการในทะเบียน'],['check','เอกสารใช้งาน',docs.filter(d=>d.status==='Active').length,'สถานะ Active'],['history','มีประวัติ Revision',docs.filter(hasHistory).length,'เอกสารที่มีฉบับเก่า'],['alert','ต้องดำเนินการ',docs.filter(needAction).length,'ไม่ Active / ขาดไฟล์หรือวันที่']];
  cards.forEach((card,i)=>{const [sym,label,value,desc]=definitions[i];card.innerHTML='<div class="stat-top">'+label+'<span class="stat-icon">'+icon(sym,true)+'</span></div><strong>'+value+'</strong><small>'+desc+'</small>';if(i>1){delete card.dataset.openDocs;card.dataset.pastelScope=i===2?'history':'action';}});
