@@ -64,7 +64,7 @@ function harness({initial=[],cloud=null}={}){
   }};
   const userId='11111111-1111-1111-1111-111111111111';
   const ctx={document:{createElement(tag){const e=fake();if(tag==='dialog')dialog=e;return e;},querySelector(){return fake();},body:{append(){}}},
-    window:{addEventListener(n,fn){events.set(n,fn);}},db,docs:records,render(){},allDocs:async()=>records,
+    window:{IsoConfig:{base:'https://mock.invalid',key:'test-only'},addEventListener(n,fn){events.set(n,fn);}},db,docs:records,render(){},allDocs:async()=>records,
     backupImportBusy:false,Blob,ArrayBuffer,Uint8Array,TextEncoder,AbortController,crypto:webcrypto,Date,console,
     confirm:()=>true,download(){},clearTimeout,setTimeout:(fn,ms)=>setTimeout(fn,ms===1800?5:ms),
     fetch:async(url,opts)=>{

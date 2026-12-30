@@ -3,7 +3,7 @@
 (()=>{
   const S=TomsShareFiles;
   let report=[],busy=false,cancelled=false;
-  const nav=document.createElement("button");
+  const nav=document.createElement("button");nav.id="share-nav";
   nav.className="nav";nav.innerHTML='<span>📁</span> Shared Folder <small>ไฟล์แนบ Server N:</small>';
   nav.onclick=open;document.querySelector('[data-page="backup"]').before(nav);
   const refs=d=>[d,...(d.revisionHistory||[])].map(x=>x.serverAttachment).filter(S.valid);
@@ -11,7 +11,7 @@
   function open(){
     if(document.querySelector("#share-dialog"))return;
     const box=document.createElement("dialog");box.id="share-dialog";box.className="approve";
-    box.innerHTML='<h3>Shared Folder · Server N:</h3><p>ทะเบียนและพาธไฟล์ซิงก์กับ Supabase ส่วนไฟล์จริงอยู่ในโฟลเดอร์บริษัทเท่านั้น</p><div class="notice" data-status role="status">กำลังตรวจสอบทะเบียน…</div><div class="toolbar"><button class="btn primary" data-connect disabled>เชื่อมโฟลเดอร์ N:</button><button class="btn" data-disconnect>ยกเลิกการเชื่อม</button></div><hr><h4>กู้คืนไฟล์แนบจาก Backup เดิม</h4><p>เลือก Backup JSON ต้นฉบับ ระบบจะเก็บไฟล์ฉบับปัจจุบันและ Revision บน N: แล้วผูกเฉพาะรายการที่ตรงกับทะเบียนเดิม ไม่ลบข้อมูลหรือเขียนทับทะเบียน</p><input type="file" accept=".json,application/json" data-backup style="max-width:100%"><div class="toolbar"><button class="btn primary" data-restore-files disabled>ตรวจสอบ Backup</button><button class="btn primary" data-confirm-restore hidden>ยืนยันกู้ไฟล์ลง N:</button><button class="btn" data-cancel hidden>หยุดหลังไฟล์นี้</button><button class="btn" data-report hidden>ดาวน์โหลดรายงาน</button></div><progress data-progress max="100" value="0" style="width:100%" hidden></progress><p data-detail aria-live="polite" style="overflow-wrap:anywhere"></p><p class="muted">เลือกโฟลเดอร์ย่อย TOMS ISO Attachments บนไดรฟ์ N: (ไม่ใช่รากไดรฟ์) ผ่าน Edge บนเครื่องที่เข้าถึง Server ได้ ต้องเชื่อมใหม่เมื่อเปิดแท็บใหม่ ห้ามย้าย เปลี่ยนชื่อ หรือลบไฟล์ที่ระบบจัดเก็บ และควรสำรองโฟลเดอร์แยกจาก Backup JSON</p><button class="btn" data-close-share>ปิด</button>';
+    box.innerHTML='<h3>Shared Folder · Server N:</h3><p>ทะเบียนและพาธไฟล์ซิงก์กับ Supabase ไฟล์ใหม่อยู่ในโฟลเดอร์บริษัท เลือก “เตรียมตัวอย่าง” เพื่อเปิดดูภายหลังโดยไม่ต้องเชื่อม N:</p><div class="notice" data-status role="status">กำลังตรวจสอบทะเบียน…</div><div class="toolbar"><button class="btn primary" data-connect disabled>เชื่อมโฟลเดอร์ N:</button><button class="btn" data-disconnect>ยกเลิกการเชื่อม</button></div><hr><h4>กู้คืนไฟล์แนบจาก Backup เดิม</h4><p>เลือก Backup JSON ต้นฉบับ ระบบจะเก็บไฟล์ฉบับปัจจุบันและ Revision บน N: แล้วผูกเฉพาะรายการที่ตรงกับทะเบียนเดิม ไม่ลบข้อมูลหรือเขียนทับทะเบียน</p><input type="file" accept=".json,application/json" data-backup style="max-width:100%"><div class="toolbar"><button class="btn primary" data-restore-files disabled>ตรวจสอบ Backup</button><button class="btn primary" data-confirm-restore hidden>ยืนยันกู้ไฟล์ลง N:</button><button class="btn" data-cancel hidden>หยุดหลังไฟล์นี้</button><button class="btn" data-report hidden>ดาวน์โหลดรายงาน</button></div><progress data-progress max="100" value="0" style="width:100%" hidden></progress><p data-detail aria-live="polite" style="overflow-wrap:anywhere"></p><p class="muted">เลือกโฟลเดอร์ย่อย TOMS ISO Attachments บนไดรฟ์ N: (ไม่ใช่รากไดรฟ์) ผ่าน Edge บนเครื่องที่เข้าถึง Server ได้ ผู้จัดเก็บเชื่อมเมื่อต้องใช้ต้นฉบับ ส่วนการดูภาพที่เตรียมไว้แล้วไม่ต้องเชื่อม ห้ามย้าย เปลี่ยนชื่อ หรือลบไฟล์ที่ระบบจัดเก็บ และควรสำรองโฟลเดอร์แยกจาก Backup JSON</p><button class="btn" data-close-share>ปิด</button>';
     Object.assign(box.style,{width:"min(660px, 94vw)",maxHeight:"90vh",overflowY:"auto",boxSizing:"border-box"});
     document.body.append(box);box.showModal();
     const q=s=>box.querySelector(s),status=q("[data-status]"),detail=q("[data-detail]"),progress=q("[data-progress]"),input=q("[data-backup]");
@@ -144,22 +144,6 @@
       };
     });
   }
-  // Keep the existing synchronous viewer/wrappers; load only the opened file.
-  window.openSharedPreview=function(d,modal){
-    const target=modal.querySelector(".file-preview");if(!target)return;
-    target.innerHTML='<div class="file-unpreviewable"><b>ไฟล์แนบบน Shared Folder N:</b><p>เชื่อมโฟลเดอร์ก่อนเปิดไฟล์</p><button class="btn primary" data-open-shared>เปิดไฟล์จาก Server</button><p data-shared-error role="status"></p></div>';
-    const b=target.querySelector("[data-open-shared]"),error=target.querySelector("[data-shared-error]");
-    b.onclick=async()=>{
-      b.disabled=true;error.textContent="กำลังตรวจสอบไฟล์บน Server…";
-      try{
-        const file=await S.resolve(d);if(!modal.isConnected)return;
-        const mime=guessMime(d.fileName),blob=new Blob([file],{type:mime}),url=URL.createObjectURL(blob);
-        target.innerHTML=(mime==="application/pdf"?'<iframe class="file-preview-frame" title="PDF" src="'+url+'#toolbar=1"></iframe>':mime.startsWith("image/")?'<img class="file-preview-image" alt="ไฟล์แนบ" src="'+url+'">':'<p>ไฟล์นี้เปิดผ่านโปรแกรมที่รองรับ</p>')+'<a class="btn primary" href="'+url+'" download="'+esc(d.fileName||"document")+'">ดาวน์โหลดไฟล์</a>';
-        const observer=new MutationObserver(()=>{if(!modal.isConnected){URL.revokeObjectURL(url);observer.disconnect();}});
-        observer.observe(document.body,{childList:true,subtree:true});
-      }catch(e){error.textContent=e.message;b.disabled=false;}
-    };
-  };
   const base=renderBackup;
   renderBackup=function(){
     const result=base();

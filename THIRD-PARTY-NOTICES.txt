@@ -1,0 +1,6 @@
+The PDF renderer in Rev.11 uses Mozilla PDF.js from pdfjs-dist 5.6.205 (Apache-2.0).
+See pdfjs-LICENSE.txt and the license files in cmaps, standard_fonts and wasm.
+The legacy pdf.min.mjs and pdf.worker.min.mjs distributions were repackaged
+as classic browser scripts with esbuild 0.25.12 to support the offline loader.
+These scripts are modified packaging, not the upstream distribution.
+Source project https://github.com/mozilla/pdf.js
