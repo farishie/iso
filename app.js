@@ -157,10 +157,67 @@ function serializeDoc(d){return {...d,attachment:encodeAttachment(d.attachment),
 function deserializeDoc(raw){return {...raw,attachment:Array.isArray(raw.attachment)?new Uint8Array(raw.attachment).buffer:raw.attachment||null,revisionHistory:(raw.revisionHistory||[]).map(h=>({...h,attachment:Array.isArray(h.attachment)?new Uint8Array(h.attachment).buffer:h.attachment||null}))};}
 async function exportBackup(){const payload={app:"TOMS ISO Digital Center",formatVersion:2,exportedAt:new Date().toISOString(),documents:docs.map(serializeDoc)};const blob=new Blob([JSON.stringify(payload)],{type:"application/json"});download(blob,`TOMS-ISO-Backup-${new Date().toISOString().slice(0,10)}.json`);}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-async function importBackup(file){try{const p=JSON.parse(await file.text());if(!p||!Array.isArray(p.documents))throw Error("รูปแบบไฟล์ไม่ถูกต้อง");for(const raw of p.documents){const d=deserializeDoc({...raw,id:raw.id||crypto.randomUUID(),updatedAt:raw.updatedAt||new Date().toISOString()});await saveDoc(d);}docs=await allDocs();render();alert("นำเข้าข้อมูลสำเร็จ");}catch(e){alert("นำเข้าไม่สำเร็จ: "+e.message);}}
-document.addEventListener("click",e=>{const nav=e.target.closest("[data-page]");if(nav){go(nav.dataset.page);return;}const goBtn=e.target.closest("[data-go]");if(goBtn){go(goBtn.dataset.go);return;}const action=e.target.closest("[data-action]")?.dataset.action;if(action==="add")addForm();if(action==="export")exportBackup();if(action==="import")$("#import-file").click();const edit=e.target.closest("[data-edit]");if(edit){const d=docs.find(x=>x.id===edit.dataset.edit);if(d)addForm(d);return;}const view=e.target.closest("[data-view]");if(view){viewDocument(view.dataset.view);return;}const history=e.target.closest("[data-history]");if(history){viewRevisionHistory(history.dataset.history);return;}const card=e.target.closest("[data-open-docs]");if(card){renderDocuments(card.dataset.openDocs);return;}const typeCard=e.target.closest("[data-type-filter]");if(typeCard){renderDocumentsBy(d=>d.type===typeCard.dataset.typeFilter);return;}const depCard=e.target.closest("[data-department-filter]");if(depCard){renderDocumentsBy(d=>getDepartments(d).includes(depCard.dataset.departmentFilter));return;}});
+// Read the selected file while its input reference is still live. No upload is involved.
+function fileReaderText(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result??""));
+    reader.onerror=()=>reject(reader.error||new Error("File read failed"));
+    reader.onabort=()=>reject(new DOMException("File read cancelled","AbortError"));
+    reader.readAsText(file,"UTF-8");
+  });
+}
+async function readBackupText(file){
+  if(!file)throw new Error("กรุณาเลือกไฟล์ Backup JSON");
+  if(!file.size)throw new Error("ไฟล์สำรองว่างเปล่า (0 bytes) กรุณาตรวจสอบไฟล์ต้นฉบับ");
+  let text;
+  try{
+    text=typeof file.text==="function"?await file.text():await fileReaderText(file);
+  }catch(err){
+    // The native FileReader is a compatibility fallback, not a permission bypass.
+    const readError=["NotReadableError","NotFoundError","SecurityError"].includes(err?.name)||/could not be read|permission/i.test(err?.message||"");
+    if(!readError)throw err;
+    try{text=await fileReaderText(file);}
+    catch(fallback){
+      const problem=new Error("เบราว์เซอร์อ่านไฟล์ \u201c"+file.name+"\u201d ไม่ได้\nกรุณาคัดลอกไฟล์ไปที่ Downloads หรือ Desktop บนเครื่องจริง (หากอยู่บน Server/OneDrive/iCloud ให้ดาวน์โหลดจนเสร็จก่อน) แล้วเลือกไฟล์ใหม่\nหากยังไม่ได้ ให้ Export Backup ใหม่จากระบบต้นฉบับ\nรายละเอียด: "+(fallback?.message||err?.message||"NotReadableError"));
+      problem.name="NotReadableError";
+      throw problem;
+    }
+  }
+  return String(text).replace(/^\uFEFF/,"");
+}
+async function parseBackupFile(file){
+  const text=await readBackupText(file);
+  let payload;
+  try{payload=JSON.parse(text);}catch(e){throw new Error("ไฟล์ไม่ใช่ JSON สำรองข้อมูลที่สมบูรณ์ กรุณาเลือกไฟล์ TOMS-ISO-Backup-*.json ไม่ใช่ ZIP หรือ Excel");}
+  if(!payload||!Array.isArray(payload.documents)||payload.trash!=null&&!Array.isArray(payload.trash))throw new Error("รูปแบบไฟล์ไม่ถูกต้อง: ไม่พบรายการ documents หรือรูปแบบ trash ไม่ถูกต้อง");
+  return payload;
+}
+async function importBackup(file){try{const p=await parseBackupFile(file);if(!p||!Array.isArray(p.documents))throw Error("รูปแบบไฟล์ไม่ถูกต้อง");for(const raw of p.documents){const d=deserializeDoc({...raw,id:raw.id||crypto.randomUUID(),updatedAt:raw.updatedAt||new Date().toISOString()});await saveDoc(d);}docs=await allDocs();render();alert("นำเข้าข้อมูลสำเร็จ");}catch(e){alert("นำเข้าไม่สำเร็จ: "+e.message);}}
+document.addEventListener("click",e=>{const nav=e.target.closest("[data-page]");if(nav){go(nav.dataset.page);return;}const goBtn=e.target.closest("[data-go]");if(goBtn){go(goBtn.dataset.go);return;}const action=e.target.closest("[data-action]")?.dataset.action;if(action==="add")addForm();if(action==="export")exportBackup();if(action==="import"&&!backupImportBusy)$("#import-file").click();const edit=e.target.closest("[data-edit]");if(edit){const d=docs.find(x=>x.id===edit.dataset.edit);if(d)addForm(d);return;}const view=e.target.closest("[data-view]");if(view){viewDocument(view.dataset.view);return;}const history=e.target.closest("[data-history]");if(history){viewRevisionHistory(history.dataset.history);return;}const card=e.target.closest("[data-open-docs]");if(card){renderDocuments(card.dataset.openDocs);return;}const typeCard=e.target.closest("[data-type-filter]");if(typeCard){renderDocumentsBy(d=>d.type===typeCard.dataset.typeFilter);return;}const depCard=e.target.closest("[data-department-filter]");if(depCard){renderDocumentsBy(d=>getDepartments(d).includes(depCard.dataset.departmentFilter));return;}});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".clickable-card")){e.preventDefault();e.target.click();}if(e.key==="Enter"&&e.target.matches("tr[data-view]"))viewDocument(e.target.dataset.view);});
 function renderDocumentsBy(predicate){const list=docs.filter(predicate);shell("Document Center",`<div class="section-head"><h2>ทะเบียนควบคุมเอกสาร <span class="muted">(${list.length} รายการ)</span></h2><div class="toolbar"><button class="btn" data-go="documents">แสดงทั้งหมด</button><button class="btn" data-go="bulk">⇧ Bulk Upload</button><button class="btn primary" data-action="add">＋ เพิ่มเอกสาร</button></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>Document No.</th><th>Language</th><th>Document Title</th><th>Type</th><th>Department(s)</th><th>Rev.</th><th>Status</th><th>Effective Date</th><th>จัดการ</th></tr></thead><tbody>${list.length?tableRows(list):`<tr><td colspan="20"><div class="empty">ไม่พบรายการ</div></td></tr>`}</tbody></table></div></div>`);}
 
-$("#import-file").addEventListener("change",e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value="";});
+let backupImportBusy=false;
+async function handleBackupFileChange(e){
+  const input=e.currentTarget;
+  if(backupImportBusy)return;
+  const file=input.files?.[0];
+  if(!file)return;
+  backupImportBusy=true;
+  const buttons=[...document.querySelectorAll('[data-action="import"]')];
+  const original=buttons.map(b=>({b,disabled:b.disabled,html:b.innerHTML}));
+  for(const b of buttons){b.disabled=true;b.setAttribute("aria-busy","true");b.textContent="กำลังอ่าน / นำเข้าไฟล์…";}
+  try{
+    // IMPORTANT: do not clear the file input until importBackup has settled.
+    await importBackup(file);
+  }catch(err){
+    alert("นำเข้าไม่สำเร็จ: "+(err?.message||String(err)));
+  }finally{
+    input.value="";
+    backupImportBusy=false;
+    for(const {b,disabled,html} of original){b.disabled=disabled;b.removeAttribute("aria-busy");b.innerHTML=html;}
+  }
+}
+$("#import-file").addEventListener("change",handleBackupFileChange);
 (async()=>{try{if(!("indexedDB" in window))throw Error("Browser นี้ไม่รองรับ IndexedDB");db=await openDB();await migrateFiles();docs=await allDocs();for(const d of docs){let changed=false;const nt=normalizeDocumentType(d.type);if(nt!==d.type){d.type=nt;changed=true;}for(const h of (d.revisionHistory||[])){const ht=normalizeDocumentType(h.type);if(ht!==h.type){h.type=ht;changed=true;}}if(changed){d.updatedAt=new Date().toISOString();await saveDoc(d);}}docs=await allDocs();render();}catch(e){$("#content").innerHTML=`<div class="notice">ไม่สามารถเปิดฐานข้อมูลใน Browser ได้: ${esc(e.message)} กรุณาใช้ Microsoft Edge หรือ Chrome รุ่นปัจจุบัน และเปิดไฟล์จากโฟลเดอร์ที่เชื่อถือได้</div>`;}})();
