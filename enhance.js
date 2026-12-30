@@ -330,13 +330,7 @@ addForm=function(existing,preset){
   form.querySelector("[type=submit]").after(b);
 };
 
-// Backup แบบกะทัดรัด: ไฟล์แนบเป็น base64 รวมถังขยะ และยังอ่านไฟล์สำรองแบบเดิมได้
-encodeAttachment=value=>{
-  if(!value)return null;
-  const u=new Uint8Array(value),parts=[];
-  for(let i=0;i<u.length;i+=32768)parts.push(String.fromCharCode(...u.subarray(i,i+32768)));
-  return btoa(parts.join(""));
-};
+// Read legacy backups with attachments. New exports contain registry data only.
 const oldDeserialize=deserializeDoc;
 deserializeDoc=raw=>{
   const decode=v=>typeof v==="string"?(window.TomsBackupStream?TomsBackupStream.decodeAttachment(v):Uint8Array.from(atob(v),c=>c.charCodeAt(0)).buffer):v;
@@ -345,13 +339,15 @@ deserializeDoc=raw=>{
 exportBackup=async function(){
   try{
     const trash=await readTrash();
+    const legacy=[...docs,...trash.map(t=>t.doc)].flatMap(d=>[d,...(d.revisionHistory||[])]).filter(h=>h.attachment&&!h.serverAttachment);
+    if(legacy.length&&!confirm("สำรองเฉพาะทะเบียน ไม่มีไฟล์แนบ พบต้นฉบับในเบราว์เซอร์ "+legacy.length+" ไฟล์ที่ยังไม่มีพาธ N: เก็บต้นฉบับแยกก่อนล้างเครื่อง ดำเนินการต่อหรือไม่?"))return;
     // แปลงทีละรายการ เพื่อไม่ต้องสร้างข้อความก้อนใหญ่ก้อนเดียว
-    const parts=[`{"app":"TOMS ISO Digital Center","formatVersion":3,"exportedAt":"${new Date().toISOString()}","documents":[`];
-    for(const [i,d] of docs.entries())parts.push((i?",":"")+JSON.stringify(serializeDoc(await toBuffers(d))));
+    const parts=[`{"app":"TOMS ISO Digital Center","formatVersion":3,"metadataOnly":true,"exportedAt":"${new Date().toISOString()}","documents":[`];
+    for(const [i,d] of docs.entries())parts.push((i?",":"")+JSON.stringify(serializeDoc(d)));
     parts.push('],"trash":[');
-    for(const [i,t] of trash.entries())parts.push((i?",":"")+JSON.stringify({...t,doc:serializeDoc(await toBuffers(t.doc))}));
+    for(const [i,t] of trash.entries())parts.push((i?",":"")+JSON.stringify({...t,doc:serializeDoc(t.doc)}));
     parts.push("]}");
-    download(new Blob(parts,{type:"application/json"}),`TOMS-ISO-Backup-${new Date().toISOString().slice(0,10)}.json`);
+    download(new Blob(parts,{type:"application/json"}),`TOMS-ISO-Registry-${new Date().toISOString().slice(0,10)}.json`);
     try{localStorage.setItem(BACKUP_KEY,String(Date.now()));}catch{}
     if(currentPage==="dashboard")render();
   }catch(e){alert("สำรองข้อมูลไม่สำเร็จ: "+e.message);}
@@ -400,7 +396,7 @@ const GUIDE=[
 ["อัป Rev. ใหม่ด้วยไฟล์",["อัปไฟล์ที่เลข Rev. สูงกว่าเข้าเอกสารที่มีไฟล์แล้ว ระบบจะเก็บฉบับเดิมไว้ในประวัติ","กรอกวันบังคับใช้ใหม่ ถ้าเว้นว่างจะใช้วันที่เดิม","ตรวจสถานะเอกสารหลังอัป เพราะระบบไม่เปลี่ยนสถานะให้"]],
 ["ประวัติการอัปโหลด",["ที่ Document Center กด “🧾 ประวัติอัปโหลด (CSV)”","บันทึกเฉพาะการอัปโหลดตั้งแต่รุ่นที่เพิ่มฟังก์ชันนี้ และไม่ได้ระบุผู้อัปโหลด"]],
 ["นำเข้าจาก Excel",["เข้า Document Center > Bulk Upload แล้วดาวน์โหลดแบบฟอร์มทะเบียน","กรอกข้อมูล เลือกไฟล์ทะเบียนและไฟล์แนบ แล้วกด “อ่านทะเบียนและจับคู่ไฟล์”","ตรวจตารางตัวอย่างก่อนกด “บันทึกทั้งหมด”"]],
-["สำรองและกู้คืน",["เข้า Backup & Restore กด Export Backup ทุกสัปดาห์","เก็บไฟล์ .json ไว้นอกเครื่องนี้ ในพื้นที่ที่บริษัทอนุญาต","กู้คืนด้วย Import Backup และอ่านสรุปก่อนกดยืนยัน","เอกสารที่ลบ กู้ได้จากถังขยะท้ายหน้า Backup & Restore"]],
+["สำรองและกู้คืน",["เข้า Backup & Restore กดสำรองเฉพาะทะเบียน เก็บไฟล์ต้นฉบับแยกต่างหาก","เก็บไฟล์ .json ไว้นอกเครื่องนี้ ในพื้นที่ที่บริษัทอนุญาต","กู้คืนด้วย Import Backup และอ่านสรุปก่อนกดยืนยัน","เอกสารที่ลบ กู้ได้จากถังขยะท้ายหน้า Backup & Restore"]],
 ["เตรียมรับ Audit",["เข้า Audit Report เลือกแผนก","กด “พิมพ์ / บันทึกเป็น PDF” แล้วตรวจข้อมูลกับเอกสารต้นฉบับอีกครั้ง"]]
 ];
 function renderHelp(){
@@ -411,39 +407,6 @@ const pageRender=render;
 render=function(){currentPage==="help"?renderHelp():pageRender();};
 const helpNav=document.createElement("button");helpNav.className="nav";helpNav.dataset.page="help";helpNav.innerHTML="<span>💡</span> คู่มือ";
 $('[data-page="backup"]').after(helpNav);
-
-// ทำให้นำไฟล์ออกยากขึ้น (ไม่ใช่การป้องกันจริง) ลบบล็อกนี้เพื่อยกเลิก
-const viewOnly=name=>/\.(pdf|png|jpe?g|gif|webp)$/i.test(name||"");
-new MutationObserver(()=>{
-  const viewer=$("#document-viewer .file-preview:not(.marked)");
-  if(viewer){
-    viewer.classList.add("marked");
-    const frame=viewer.querySelector("iframe");
-    if(frame&&viewOnly($("#document-viewer .preview-heading span").textContent))frame.src=frame.src.replace("#toolbar=1","#toolbar=0&navpanes=0");
-    const mark=document.createElement("div");mark.className="watermark";
-    mark.appendChild(document.createElement("span")).textContent="UNCONTROLLED COPY";
-    viewer.append(mark);
-  }
-  const history=$("#revision-history-viewer");
-  if(history)history.querySelectorAll("[data-download-rev]").forEach(b=>{if(viewOnly(b.closest(".panel").textContent.trim().replace(/ดาวน์โหลดไฟล์.*$/s,"").trim()))b.remove();});
-}).observe(document.body,{childList:true});
-document.addEventListener("contextmenu",e=>{if(e.target.closest(".file-preview"))e.preventDefault();});
-
-// ดูไฟล์แบบเต็มจอ (ตรายังแสดงอยู่)
-new MutationObserver(()=>{
-  const box=$("#document-viewer .file-preview:not(.full-ready)");
-  if(!box||!box.querySelector("iframe,img"))return;
-  box.classList.add("full-ready");
-  const frame=box.querySelector("iframe");
-  if(frame&&frame.src.includes("#toolbar=0"))frame.src+="&view=FitH";
-  const open=document.createElement("button"),close=document.createElement("button");
-  open.className="btn primary";open.textContent="⛶ ดูเต็มหน้า";
-  close.className="btn primary full-close";close.textContent="✕ ออกจากเต็มหน้า";
-  const toggle=on=>box.classList.toggle("full",on);
-  open.onclick=()=>toggle(true);close.onclick=()=>toggle(false);
-  $("#document-viewer .preview-heading").append(open);box.append(close);
-}).observe(document.body,{childList:true});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")$(".file-preview.full")?.classList.remove("full");});
 
 // ลบหลายรายการ: ช่องติ๊กในหน้า Document Center (ลบแล้วไปถังขยะ)
 const picked=()=>[...document.querySelectorAll("#doc-rows .pick:checked")];
@@ -525,7 +488,7 @@ picker.onchange=(e,list)=>{
   selects.forEach((s,i)=>{const id=guessDoc(files[i].name);if(id&&!used.has(id)){used.add(id);s.value=id;}});
   const extras=matchExtras(modal,files,selects);
   modal.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>modal.remove());
-  modal.querySelectorAll("[data-peek]").forEach(b=>b.onclick=()=>{const url=URL.createObjectURL(files[b.dataset.peek]);window.open(url,"_blank");setTimeout(()=>URL.revokeObjectURL(url),60000);});
+  modal.querySelectorAll("[data-peek]").forEach(b=>b.onclick=()=>showIsoFile(files[b.dataset.peek]));
   modal.querySelector("#match-save").onclick=async e=>{
     const chosen=selects.map((s,i)=>[s.value,files[i]]).filter(x=>x[0]);
     if(!chosen.length){alert("ยังไม่ได้เลือกเอกสารให้ไฟล์ใด");return;}
@@ -562,8 +525,9 @@ picker.onchange=(e,list)=>{
 // อ่านรหัสเอกสารจากหน้าแรกของ PDF (PDF ที่เป็นภาพสแกนจะอ่านไม่ได้)
 async function codeFromPdf(file){
   await loadPdf();
-  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
+  const task=pdfjsLib.getDocument(isoPdfOptions(await file.arrayBuffer()));
   try{
+    const pdf=await task.promise;
     const content=await(await pdf.getPage(1)).getTextContent();
     const text=content.items.map(x=>x.str).join(" ").normalize("NFKC").toLowerCase();
     let found=[];
@@ -577,7 +541,7 @@ async function codeFromPdf(file){
     found.sort((a,b)=>a.at-b.at);
     const code=found[0].d.code,same=found.filter(x=>x.d.code===code);
     return {code,id:same.length===1&&!TomsShareFiles.has(same[0].d)?same[0].d.id:"",many:new Set(found.map(x=>x.d.code)).size>1};
-  }finally{pdf.destroy();}
+  }finally{await task.destroy();}
 }
 const openMatch=picker.onchange;
 picker.onchange=async(e,list)=>{

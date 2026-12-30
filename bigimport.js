@@ -57,6 +57,7 @@
     try{
       const key=d=>docKey(d.code,normalizeDocumentType(d.type),d.language,d.title);
       const ids=new Set(docs.map(d=>d.id)),owner=new Map(docs.map(d=>[key(d),d.id]));
+      const previousTrash=new Set((await readTrash()).map(t=>t.key));
       let added=0,replaced=0,skipped=0,n=0;
       // รอบที่ 1: ตรวจทั้งไฟล์และนับ โดยยังไม่บันทึก
       const meta=await scan(file,(list,raw)=>{
@@ -73,13 +74,29 @@
       await scan(file,async(list,raw)=>{
         if(list==='documents'){
           const d=deserializeDoc({...raw,id:raw.id||crypto.randomUUID(),updatedAt:raw.updatedAt||new Date().toISOString()});
+          // Registry-only exports cannot replace or detach this browser's existing originals.
+          const local=docs.find(x=>x.id===d.id);
+          if(local){
+            const parts=[local,...(local.revisionHistory||[])];
+            const incoming=[d,...(d.revisionHistory||[])];
+            for(const prev of parts){
+              if(!prev.attachment&&!prev.serverAttachment)continue;
+              const match=incoming.filter(p=>p.fileName===prev.fileName&&String(p.revision||"00")===String(prev.revision||"00")&&p.archivedAt===prev.archivedAt);
+              if(match.length!==1)throw Error("ข้อมูลเดิมมีไฟล์แนบคนละรุ่น กรุณาตรวจสอบ "+d.code);
+              const next=match[0];
+              if(prev.serverAttachment&&next.serverAttachment&&prev.serverAttachment.hash!==next.serverAttachment.hash)
+                throw Error("พาธไฟล์แนบต่างจากเดิม "+d.code);
+              if(prev.attachment&&!next.attachment)next.attachment=prev.attachment;
+              if(prev.serverAttachment&&!next.serverAttachment&&!next.attachment)next.serverAttachment=prev.serverAttachment;
+            }
+          }
           d.type=normalizeDocumentType(d.type);
           if(now.has(key(d))&&now.get(key(d))!==d.id)return;
           await saveDoc(d);
           now.set(key(d),d.id);imported.add(d.id);
           box.textContent=`กำลังนำเข้า ${++saved}/${added+replaced}`;
         }else if(list==='trash'){
-          if(!String(raw.key).startsWith('trash:')||imported.has(raw.doc.id)||used.has(raw.doc.id))return;
+          if(previousTrash.has(raw.key)||!String(raw.key).startsWith('trash:')||imported.has(raw.doc.id)||used.has(raw.doc.id))return;
           await done('readwrite',tx=>{tx.objectStore('settings').put({...raw,doc:toBlobs(deserializeDoc(raw.doc))});});
         }
       });

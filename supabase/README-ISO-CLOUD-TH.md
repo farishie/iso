@@ -8,7 +8,7 @@
 1. เปิด https://supabase.com/dashboard/project/syqjsilylrzwpluvnmlg
 2. ตรวจสอบว่าชื่อและ Project ID ตรงกับ ISO ไม่ใช่ TOMS STOCK
 3. เลือก **SQL Editor > New query**
-4. คัดลอก SQL ทั้งหมดจากไฟล์ `supabase/iso-cloud-setup.sql` ใน Pull Request แล้วกด Run
+4. คัดลอก SQL ทั้งหมดจากไฟล์ `supabase/iso-cloud-setup.sql` แล้วกด Run
 5. ตรวจสอบ Table Editor: `toms_iso_cloud_members_v1`, `toms_iso_cloud_snapshots_v1` และ view `toms_iso_cloud_document_registry_v1`
 
 SQL จะเปิด Row Level Security (RLS), ไม่อนุญาต anon และต้องมีบัญชี Auth ที่ได้รับอนุญาตเป็นราย UUID เท่านั้น
@@ -34,10 +34,10 @@ select user_id, created_at from public.toms_iso_cloud_members_v1;
 
 หากระบบนี้ใช้คนเดียว ให้ปิดการสมัครบัญชีใหม่โดยสาธารณะใน Auth settings เมื่อสร้างบัญชีเรียบร้อยแล้ว ห้ามใช้ secret key หรือ service_role key ในหน้าเว็บ และไม่ต้องส่งรหัสผ่านให้ ChatGPT
 
-## ขั้นที่ 3 — Merge และใช้งาน
+## ขั้นที่ 3 — เปิดใช้งาน
 
-- เก็บไฟล์ Backup 3.3 GB และไฟล์ทะเบียนที่กู้ไว้ในพื้นที่ที่บริษัทอนุญาต ตรวจสอบว่าจำนวนรายการครบก่อน Merge
-- ตรวจสอบ Pull Request, Merge หลัง SQL และบัญชี Auth พร้อม แล้วรอ Cloudflare Deploy
+- เก็บไฟล์ Backup และไฟล์ทะเบียนที่กู้ไว้ในพื้นที่ที่บริษัทอนุญาต ตรวจสอบว่าจำนวนรายการครบก่อนอัปเดต
+- นำโค้ดขึ้นเว็บที่อยู่เดิมหลัง SQL และบัญชี Auth พร้อม
 - เปิดเว็บบนเบราว์เซอร์เดิมที่มีทะเบียน เลือกเมนู **Cloud Sync** หรือปุ่ม **LOCAL MODE**
 - เข้าสู่ระบบด้วยบัญชี ISO Auth ที่สร้างในขั้นที่ 2
 - ตรวจสอบจำนวนทะเบียนเครื่องและ Cloud หาก Cloud ว่าง ให้กด **บันทึกทะเบียนเครื่องนี้ขึ้น Cloud** และอ่านคำยืนยัน
@@ -62,10 +62,10 @@ select count(*) as document_count from public.toms_iso_cloud_document_registry_v
 
 ## ขอบเขต / ข้อจำกัด
 
-- Cloud เก็บ metadata, เอกสาร, revisionHistory, ถังขยะ, การอนุมัติและการรับทราบที่บันทึกใน record รวมถึงชื่อไฟล์ แต่ **ไม่เก็บไฟล์จริง** (attachment ทุก revision = null ใน Cloud)
-- เปิดไฟล์แนบบนเครื่องเดิมได้ถ้ายังมีใน IndexedDB; เครื่องใหม่ที่กู้จาก Cloud จะไม่มีไฟล์แนบ แอปต้องกู้คืนไฟล์จริงใน Phase 2 จาก Backup ต้นฉบับ ซึ่งจะตรวจขนาดก่อนเลือกที่จัดเก็บเพื่อคง Free Plan
+- Cloud เก็บ metadata, เอกสาร, revisionHistory, ถังขยะ, ประวัติและการรับทราบที่บันทึกใน record รวมถึงชื่อไฟล์ แต่ **ไม่เก็บไฟล์จริง** (attachment ทุก revision = null ใน Cloud)
+- เปิดไฟล์แนบบนเครื่องเดิมได้ถ้ายังมีใน IndexedDB; เครื่องใหม่ที่กู้จาก Cloud จะไม่มีไฟล์แนบ สำหรับอ่านอย่างเดียว ให้เปิดภาพที่เผยแพร่ผ่าน viewer.html ตาม README-PREVIEW-TH.md
 - IndexedDB ยังคงเป็น working store; Supabase เป็น cloud backup/sync ของทะเบียน ไม่ใช่ cloud-first CRUD หรือระบบร่วมแก้หลายผู้ใช้งาน ความขัดแย้งเวอร์ชันต้องแก้ด้วยการตรวจสอบก่อน
 - การตั้งค่าธีม, localStorage และการตั้งค่าเฉพาะเครื่องไม่ซิงก์ บัญชี Auth แต่ละบัญชีมี snapshot แยกกัน
 - ต้องเปิดแท็บที่เข้าสู่ระบบไว้ในระหว่างแก้ไขเพื่อซิงก์ การแก้ไขในอีกแท็บที่ไม่ได้เข้าสู่ระบบจะต้องกลับมาตรวจสอบสถานะและบันทึกขึ้น Cloud เอง
-- ขนาด metadata จำกัด 7 MiB ฝั่งเว็บ (8 MiB ฝั่ง SQL) เพื่อไม่ส่งไฟล์ขนาดใหญ่เป็น JSON ขึ้น Database; no Storage bucket
+- ขนาด metadata จำกัด 7 MiB ฝั่งเว็บ (8 MiB ฝั่ง SQL) เพื่อไม่ส่งไฟล์ขนาดใหญ่เป็น JSON ขึ้น Database โดยส่วนเผยแพร่ภาพของ Rev.11 ใช้ Storage แยกจากทะเบียน
 - ทดสอบจริงได้เมื่อ SQL และบัญชี Auth พร้อมเท่านั้น อย่าลบ Backup เดิมจนตรวจสอบไฟล์แนบครบ
