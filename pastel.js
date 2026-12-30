@@ -188,7 +188,7 @@ function polish(){
  root.querySelectorAll('select[name=type],select[data-f=type],select[data-key=type]').forEach(s=>[...s.options].forEach(o=>{if(typeCode(o.value)==='SP'&&o.textContent!==displayType(o.value)){const v=o.value;o.value=v;o.textContent=displayType(v);}}));
  root.querySelectorAll('.doc-table tbody tr[data-view]').forEach(r=>{
   const heads=[...r.closest('table').tHead.rows[0].cells].map(h=>h.textContent.trim());
-  ['Language','Type','Rev.'].forEach(h=>{const cell=r.cells[heads.indexOf(h)];if(!cell||cell.querySelector('.cell-pill'))return;const txt=cell.textContent.trim();const pill=document.createElement('span');pill.className='cell-pill '+(h==='Language'?'lang':h==='Rev.'?'rev':'');pill.textContent=h==='Type'?typeCode(txt):txt;if(h==='Type'&&typeCode(txt)==='SP'){pill.title='Support Doc (SP)';cell.title='Support Doc (SP)';}cell.replaceChildren(pill);});
+  ['Language','Type','Rev.'].forEach(h=>{const cell=r.cells[heads.indexOf(h)];if(!cell||cell.querySelector('.cell-pill'))return;const txt=cell.textContent.trim();const pill=document.createElement('span');pill.className='cell-pill '+(h==='Language'?'lang':h==='Rev.'?'rev':'');pill.textContent=h==='Type'?displayType(cell.title||txt):txt;if(h==='Type'&&typeCode(txt)==='SP'){pill.title='Support Doc (SP)';cell.title='Support Doc (SP)';}cell.replaceChildren(pill);});
  });
  root.querySelectorAll('.toolbar button').forEach(b=>{if(b.textContent.includes('เลือกทั้งหมด')&&!b.title){b.title='เลือกเอกสารที่ตรงตัวกรองทั้งหมด รวมทุกหน้า';}});
  if(root.dataset.screen==='report')root.querySelectorAll('table').forEach(t=>{
