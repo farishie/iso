@@ -96,6 +96,8 @@ function backupRecord(raw){
     if(!x||typeof x!=="object"||Array.isArray(x))throw Error("ข้อมูล Revision ไม่ถูกต้อง");
     const v=x.attachment;
     if(v==null)continue;
+    const streamedSize=TomsBackupStream.attachmentSize(v);
+    if(streamedSize!==null){bytes+=streamedSize;continue;}
     if(typeof v==="string"){
       if(v.length%4!==0||/[^A-Za-z0-9+/=]/.test(v)||/=[^=]/.test(v)||/={3,}$/.test(v))throw Error("ไฟล์แนบ Base64 ไม่สมบูรณ์ใน "+raw.code);
       bytes+=v.length/4*3-(v.endsWith("==")?2:v.endsWith("=")?1:0);
@@ -125,7 +127,7 @@ importBackup=async function(file){
   let written=0,trashWritten=0,writing=false;
   try{
     if(!db)throw Error("ฐานข้อมูลยังไม่พร้อม กรุณารอสักครู่");
-    if(!window.TomsBackupStream)throw Error("โมดูลอ่านไฟล์ยังไม่พร้อม กรุณา Ctrl+F5 แล้วลองใหม่");
+    if(!window.TomsBackupStream?.attachmentStreaming)throw Error("โมดูลอ่านไฟล์เวอร์ชันใหม่ยังไม่พร้อม กรุณา Ctrl+F5 แล้วลองใหม่");
     const baseline=await allDocs(),snapshot=backupSnapshot(baseline);
     const byId=new Map(baseline.map(d=>[d.id,d])),ids=new Set(byId.keys()),owner=new Map(baseline.map(d=>[backupPlanKey(d),d.id]));
     const seenIds=new Set(),plan=[],trashPlan=[],trashKeys=new Set();
@@ -133,7 +135,8 @@ importBackup=async function(file){
     const now=new Date().toISOString();
     const scanned=await TomsBackupStream.walk(file,{
       documents(raw,index){
-        attachmentBytes+=backupRecord(raw);
+        const recordBytes=backupRecord(raw);
+        attachmentBytes+=recordBytes;
         const id=raw.id||crypto.randomUUID(),type=normalizeDocumentType(raw.type);
         const key=backupPlanKey({...raw,type});
         if(seenIds.has(id))throw Error("พบ ID เอกสารซ้ำในไฟล์สำรอง: "+raw.code);
@@ -146,16 +149,17 @@ importBackup=async function(file){
         }
         ids.has(id)?replaced++:added++;
         ids.add(id);owner.set(key,id);
-        plan[index]={id,key,type,updatedAt:raw.updatedAt||now,rawId:raw.id};
+        plan[index]={id,key,type,updatedAt:raw.updatedAt||now,rawId:raw.id,recordBytes};
       },
       trash(t,index){
         if(!t.doc||typeof t.key!=="string"||!t.key.startsWith("trash:"))throw Error("รูปแบบถังขยะไม่ถูกต้อง");
-        attachmentBytes+=backupRecord(t.doc);
+        const recordBytes=backupRecord(t.doc);
+        attachmentBytes+=recordBytes;
         if(t.doc.id==null||t.key!=="trash:"+t.doc.id)throw Error("ID ถังขยะไม่ถูกต้อง");
         if(trashKeys.has(t.key))throw Error("พบรายการถังขยะซ้ำ");
-        trashKeys.add(t.key);trashPlan[index]={key:t.key,id:t.doc.id};
+        trashKeys.add(t.key);trashPlan[index]={key:t.key,id:t.doc.id,recordBytes};
       }
-    },{onProgress:backupProgress("กำลังตรวจไฟล์")});
+    },{attachmentMode:"summary",onProgress:backupProgress("กำลังตรวจไฟล์")});
     const eligibleTrash=trashPlan.filter(t=>t&&!ids.has(t.id)).length;
     const summary=[
       "ตรวจสอบไฟล์สำรองสำเร็จ ("+backupSize(file.size)+")",
@@ -179,7 +183,8 @@ importBackup=async function(file){
       async documents(raw,index){
         const p=plan[index];
         if(!p)return;
-        if(raw.id!==p.rawId||backupPlanKey(raw)!==p.key||(raw.updatedAt||now)!==p.updatedAt)throw Error("ไฟล์สำรองเปลี่ยนแปลงระหว่างนำเข้า กรุณาเลือกไฟล์ใหม่");
+        if(raw.id!==p.rawId||backupPlanKey(raw)!==p.key||(raw.updatedAt||now)!==p.updatedAt||backupRecord(raw)!==p.recordBytes)throw Error("ไฟล์สำรองเปลี่ยนแปลงระหว่างนำเข้า กรุณาเลือกไฟล์ใหม่");
+        // Blob attachments are already decoded and can be stored directly in IndexedDB.
         const d=deserializeDoc({...raw,id:p.id,updatedAt:p.updatedAt,type:p.type});
         await saveDoc(d);written++;
       },
@@ -187,10 +192,14 @@ importBackup=async function(file){
         const p=trashPlan[index];
         if(!p||p.key!==t.key||p.id!==t.doc?.id)throw Error("รายการถังขยะเปลี่ยนแปลงระหว่างนำเข้า");
         if(ids.has(p.id))return;
+        if(backupRecord(t.doc)!==p.recordBytes)throw Error("ขนาดไฟล์แนบถังขยะเปลี่ยนแปลง");
         await done("readwrite",tx=>{tx.objectStore("settings").put({...t,doc:toBlobs(deserializeDoc(t.doc))});});
         trashWritten++;
       }
-    },{onProgress:backupProgress("กำลังนำเข้า")});
+    },{
+      attachmentMode:(section,index)=>section==="documents"?(plan[index]?"blob":"summary"):(trashPlan[index]&&!ids.has(trashPlan[index].id)?"blob":"summary"),
+      onProgress:backupProgress("กำลังนำเข้า")
+    });
     if(applied.counts.documents!==scanned.counts.documents||applied.counts.trash!==scanned.counts.trash)throw Error("จำนวนรายการในไฟล์เปลี่ยนแปลง");
     docs=await allDocs();render();
     alert("นำเข้าสำเร็จ "+written+" รายการ"+(trashWritten?" และถังขยะ "+trashWritten+" รายการ":"")+(skipped?" (ข้ามซ้ำ "+skipped+" รายการ)":""));
