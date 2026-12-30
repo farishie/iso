@@ -35,6 +35,7 @@
     const past=(d.revisionHistory||[]).filter(h=>h.approval).map(h=>`<p>Rev. ${esc(rev(h))}</p><ul>${h.approval.steps.map(line).join('')}${logList(h.approval)}</ul>`).join('');
     box.innerHTML=`<h3>${esc(d.code)} Rev. ${esc(rev(d))}</h3><p>${esc(d.title)}</p>
       ${stale(d)?'<p class="notice">ไฟล์แนบเปลี่ยนหลังลงชื่อ ต้องเริ่มขั้นตอนใหม่</p>':''}
+      <div class="approval-timeline">${STEPS.map((step,i)=>`<div class="approval-step ${i<n?'done':''}"><b>${i<n?'✓':i+1} · ${step}</b><span>${['Prepared','Reviewed','Approved'][i]}</span><span>${done[i]?esc(done[i].name):'รอดำเนินการ'}</span>${done[i]?`<small>${fmtDate(done[i].date)}</small>`:''}</div>`).join('')}</div>
       <ul>${done.map(line).join('')||'<li>ยังไม่มีการลงชื่อ</li>'}</ul>
       ${n<3?`<div class="field"><label>ชื่อผู้${STEPS[n]}<input name="who"></label></div><div class="field"><label>วันที่<input name="date" type="date" value="${new Date().toLocaleDateString('en-CA')}"></label></div>`:''}
       ${d.approval?.log?.length?`<p>ประวัติการส่งกลับ</p><ul>${logList(d.approval)}</ul>`:''}

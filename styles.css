@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 :root{--navy:#102b4e;--blue:#2463a6;--ink:#1d2b3c;--muted:#718096;--line:#e5ebf2;--bg:#f4f7fb;--white:#fff;--green:#16845b;--amber:#b7791f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Mali,"IBM Plex Sans Thai",Tahoma,sans-serif;display:flex;min-height:100vh}
 .sidebar{width:252px;background:var(--navy);color:#dce8f6;padding:24px 16px;display:flex;flex-direction:column;flex-shrink:0;min-height:100vh}

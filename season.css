@@ -1,0 +1,113 @@
+/* Optional date-driven visual accents. Functional status colors stay unchanged. */
+html[data-season=newyear]{--season-main:#7953A3;--season-ink:#493264;--season-bg:#FAF8FC;--season-nav:#F2EAFB;--season-edge:#E4D9F0;--season-a:#E3D7F8;--season-b:#F7E9BC;--season-c:#D4E7F9;--season-d:#F6D8E7;--season-e:#E5EDD6;--season-hero:#F7E9BC}
+html[data-season=lunar]{--season-main:#9C344B;--season-ink:#662C3B;--season-bg:#FFF9F7;--season-nav:#FBE8E7;--season-edge:#EED7D7;--season-a:#F5CDD4;--season-b:#FCE5B5;--season-c:#F4E2D3;--season-d:#FFF0C9;--season-e:#E9D6E9;--season-hero:#FCE5B5}
+html[data-season=valentine]{--season-main:#A04470;--season-ink:#68334F;--season-bg:#FFF8FB;--season-nav:#FCE8F1;--season-edge:#EED7E4;--season-a:#F8D7E6;--season-b:#FBE9EF;--season-c:#E7D7F4;--season-d:#F9E1D7;--season-e:#E9E0F5;--season-hero:#FBE3E9}
+html[data-season=songkran]{--season-main:#246D78;--season-ink:#264C57;--season-bg:#F5FCFC;--season-nav:#E3F3F2;--season-edge:#D1E8E7;--season-a:#CDEDE9;--season-b:#D4E6F9;--season-c:#E7F2CF;--season-d:#DDE3F7;--season-e:#F9E5C3;--season-hero:#D4E6F9}
+html[data-season=mother]{--season-main:#3B659E;--season-ink:#2D486B;--season-bg:#F7FAFF;--season-nav:#E5EFFB;--season-edge:#D7E4F3;--season-a:#D4E8FA;--season-b:#DCE6F7;--season-c:#E7D9F5;--season-d:#F3F1DC;--season-e:#D6ECE6;--season-hero:#E7D9F5}
+html[data-season=halloween]{--season-main:#7B496F;--season-ink:#4C344B;--season-bg:#FFFAF6;--season-nav:#F8EDE7;--season-edge:#EBDDD7;--season-a:#F9DFC0;--season-b:#E7DCF3;--season-c:#F7D8D3;--season-d:#F3E5C9;--season-e:#DCE5D0;--season-hero:#E7DCF3}
+html[data-season=loy]{--season-main:#39756E;--season-ink:#30544F;--season-bg:#F7FBFA;--season-nav:#E7F0EB;--season-edge:#D8E8E2;--season-a:#D2EBE4;--season-b:#DCDCF5;--season-c:#F4E6B7;--season-d:#D3E7F3;--season-e:#E8D7ED;--season-hero:#DCDCF5}
+html[data-season=quality]{--season-main:#396D8E;--season-ink:#304B63;--season-bg:#F6FAFE;--season-nav:#E7F1F9;--season-edge:#D9E5EF;--season-a:#D9E9FA;--season-b:#D5EFE1;--season-c:#E8DCF7;--season-d:#F9E9C6;--season-e:#F4DCE9;--season-hero:#D5EFE1}
+html[data-season=father]{--season-main:#775D26;--season-ink:#564721;--season-bg:#FFFCF5;--season-nav:#FCF2DC;--season-edge:#ECE2CE;--season-a:#F8E7B9;--season-b:#F6E4CC;--season-c:#E0EBD4;--season-d:#DCE6F5;--season-e:#E6DBF0;--season-hero:#F6E4CC}
+html[data-season=christmas]{--season-main:#356849;--season-ink:#304E3B;--season-bg:#F8FBF6;--season-nav:#E9F2E9;--season-edge:#DCE9DD;--season-a:#D2E7D8;--season-b:#F2CFD4;--season-c:#F6E6C6;--season-d:#DCE7D3;--season-e:#DDE7F2;--season-hero:#F2CFD4}
+html[data-season]:not([data-season=pastel]){
+ --bg:var(--season-bg);--ink:var(--season-ink);--primary:var(--season-main);--primary-ink:var(--season-main);--line:var(--season-edge)
+}
+html[data-season]:not([data-season=pastel]) body{background:var(--season-bg);color:var(--season-ink)}
+html[data-season]:not([data-season=pastel]) .sidebar{background:linear-gradient(160deg,#fff,var(--season-nav));border-color:var(--season-edge)}
+html[data-season]:not([data-season=pastel]) .sidebar .nav:hover,
+html[data-season]:not([data-season=pastel]) .sidebar .nav.active{background:var(--season-a);color:var(--season-ink)}
+html[data-season]:not([data-season=pastel]) .sidebar .nav.active{box-shadow:inset 3px 0 var(--season-main)}
+html[data-season]:not([data-season=pastel]) .sidebar .nav.active :is(span,small),
+html[data-season]:not([data-season=pastel]) .brand :is(b,small),
+html[data-season]:not([data-season=pastel]) .stat-icon,
+html[data-season]:not([data-season=pastel]) .bento-card h3 .icon{color:var(--season-main)}
+html[data-season]:not([data-season=pastel]) .topbar{background:#fff;border-color:var(--season-edge)}
+html[data-season]:not([data-season=pastel]) .welcome{background:linear-gradient(120deg,var(--season-a),var(--season-hero));border-color:var(--season-edge)}
+html[data-season]:not([data-season=pastel]) .welcome h2,
+html[data-season]:not([data-season=pastel]) .welcome p,
+html[data-season]:not([data-season=pastel]) .welcome-tag{color:var(--season-ink)}
+html[data-season]:not([data-season=pastel]) .grid .stat:nth-child(4n+1){background:var(--season-a)}
+html[data-season]:not([data-season=pastel]) .grid .stat:nth-child(4n+2){background:var(--season-b)}
+html[data-season]:not([data-season=pastel]) .grid .stat:nth-child(4n+3){background:var(--season-c)}
+html[data-season]:not([data-season=pastel]) .grid .stat:nth-child(4n){background:var(--season-d)}
+html[data-season]:not([data-season=pastel]) .category-grid .category:nth-child(6n+1){background:var(--season-a)}
+html[data-season]:not([data-season=pastel]) .category-grid .category:nth-child(6n+2){background:var(--season-b)}
+html[data-season]:not([data-season=pastel]) .category-grid .category:nth-child(6n+3){background:var(--season-c)}
+html[data-season]:not([data-season=pastel]) .category-grid .category:nth-child(6n+4){background:var(--season-d)}
+html[data-season]:not([data-season=pastel]) .category-grid .category:nth-child(6n+5){background:var(--season-e)}
+html[data-season]:not([data-season=pastel]) .category-grid .category:nth-child(6n){background:var(--season-a)}
+html[data-season]:not([data-season=pastel]) .btn.primary,
+html[data-season]:not([data-season=pastel]) .mobile-document-actions>[data-action=add]{background:var(--season-main);border-color:var(--season-main);color:white}
+html[data-season]:not([data-season=pastel]) .btn.primary:hover{filter:brightness(.92)}
+html[data-season]:not([data-season=pastel]) .btn:not(.primary):not(.danger){border-color:var(--season-edge);color:var(--season-ink)}
+html[data-season]:not([data-season=pastel]) .btn:not(.primary):not(.danger):hover,
+html[data-season]:not([data-season=pastel]) .legend button:hover,
+html[data-season]:not([data-season=pastel]) .action-list button:hover{background:var(--season-nav)}
+html[data-season]:not([data-season=pastel]) thead th,
+html[data-season]:not([data-season=pastel]) .doc-table th:last-child{background:var(--season-nav);color:var(--season-ink);border-color:var(--season-edge)}
+html[data-season]:not([data-season=pastel]) .nav-toggle,
+html[data-season]:not([data-season=pastel]) .mobile-search-toggle,
+html[data-season]:not([data-season=pastel]) .mobile-drawer-close,
+html[data-season]:not([data-season=pastel]) .nav-toggle .icon{color:var(--season-main);border-color:var(--season-edge)}
+html[data-season]:not([data-season=pastel]) .action-list button strong,
+html[data-season]:not([data-season=pastel]) .mobile-switch-buttons,
+html[data-season]:not([data-season=pastel]) .mobile-filter-toggle,
+html[data-season]:not([data-season=pastel]) .mobile-tools-toggle,
+html[data-season]:not([data-season=pastel]) .form-section{background:var(--season-nav);color:var(--season-main)}
+html[data-season]:not([data-season=pastel]) .mobile-switch-buttons button[aria-pressed=true],
+html[data-season]:not([data-season=pastel]) .mobile-nav-item.active{color:var(--season-main)}
+html[data-season]:not([data-season=pastel]) .mobile-nav-item.active .mobile-nav-glyph{background:var(--season-a);color:var(--season-ink)}
+html[data-season]:not([data-season=pastel]) .mobile-nav-add .mobile-nav-glyph,
+html[data-season]:not([data-season=pastel]) .mobile-nav-add.active .mobile-nav-glyph{background:var(--season-main);color:#fff;box-shadow:0 4px 12px #382b4930}
+html[data-season]:not([data-season=pastel]) .bulk-steps span.active{background:var(--season-a);color:var(--season-ink);border-color:var(--season-edge)}
+html[data-season]:not([data-season=pastel]) .bulk-steps span.active b{background:var(--season-main);color:white}
+html[data-season]:not([data-season=pastel]) :is(.btn,.nav,summary,input,select,tr):focus-visible{outline-color:var(--season-main)}
+html[data-season]:not([data-season=pastel]) .clickable-card:hover,html[data-season]:not([data-season=pastel]) .clickable-card:focus-visible{border-color:var(--season-main)}
+html[data-season]:not([data-season=pastel]) .pick{accent-color:var(--season-main)}
+html[data-season]:not([data-season=pastel]) #content .table-wrap:not(.mobile-table-mode) table.mobile-adapt-table tr:has(.pick:checked){border-color:var(--season-main);background:var(--season-nav);box-shadow:0 0 0 1px var(--season-edge)}
+html[data-season]:not([data-season=pastel]) .approval-step:not(.done){background:var(--season-a);color:var(--season-ink)}
+/* Native dialog, no remote asset or external service. */
+.season-icon{width:22px;height:22px;flex:0 0 22px}
+.season-settings{display:flex;gap:10px;align-items:center;width:100%;min-height:49px;text-align:left;padding:10px 11px;margin:9px 0;border:1px solid var(--line);border-radius:12px;background:#ffffffb8;color:var(--primary-ink);font-size:13px;font-weight:650;cursor:pointer;flex-shrink:0}
+.season-settings:hover{background:white}.season-button-text{display:block;min-width:0;line-height:1.35}.season-button-text small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:3px;overflow-wrap:anywhere}.season-settings:focus-visible{outline:2px solid var(--primary-ink);outline-offset:2px}
+body.nav-collapsed .season-settings{justify-content:center;padding:11px 5px}body.nav-collapsed .season-button-text{display:none}
+.season-banner-tag{display:inline-flex;align-items:center;gap:5px;margin:6px 0 0 6px;padding:5px 11px;background:#ffffffbd;color:var(--season-ink,#493264);font-size:11px;font-weight:650;border:1px solid var(--line);border-radius:999px;vertical-align:middle;max-width:100%;overflow-wrap:anywhere}
+.season-dialog{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 28px);border:1px solid var(--line);border-radius:19px;background:var(--bg);color:var(--ink);padding:19px;box-shadow:0 18px 64px #382b4938;overflow:auto}
+.season-dialog::backdrop{background:#382b4970;backdrop-filter:blur(2px)}
+.season-dialog-head{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
+.season-dialog h2{font-size:20px;margin:0 0 3px;color:var(--ink)}
+.season-dialog-head p{margin:0 0 15px}.season-close{width:40px;height:40px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--primary-ink);font-size:25px;flex-shrink:0;cursor:pointer;line-height:1}
+.season-field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:650;margin:10px 0;min-width:0}
+.season-field :is(select,input){width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px}
+.season-preview{padding:13px;border-radius:14px;background:white;border:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
+.season-preview b{font-size:14px;color:var(--ink)}
+.season-swatches{display:flex;gap:6px}.season-swatches span{flex:1;min-width:0;height:35px;border-radius:8px;border:1px solid #0000000a}
+.season-dates{margin-top:13px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:13px}
+.season-dates summary{font-weight:650;color:var(--primary-ink);cursor:pointer;min-height:24px}
+.season-dates p{margin:9px 0;font-size:12px}.season-note{font-size:11px;color:var(--muted);margin:13px 0;line-height:1.6}
+.season-dialog-actions{display:flex;gap:8px;justify-content:flex-end}.season-dialog-actions .btn{min-height:44px;min-width:95px}
+.season-save-message:not(:empty){margin-top:10px;color:var(--muted)}
+@media screen and (max-width:760px){
+ body.nav-collapsed .season-button-text{display:block}body.nav-collapsed .season-settings{justify-content:flex-start;padding:10px 12px}
+ .season-settings{min-height:52px}
+ .season-banner-tag{display:block;width:max-content;max-width:100%;font-size:10px;margin:5px 0 0}
+ .season-dialog[open]{position:fixed;inset:auto 0 0 0;margin:0 auto;padding:16px 15px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:760px;border-radius:20px 20px 0 0;max-height:calc(100dvh - env(safe-area-inset-top) - 10px)}
+ .season-close{width:44px;height:44px}.season-field select,.season-field input{font-size:16px!important}.season-dialog-actions .btn{flex:1}
+}
+@media print{.season-settings,.season-dialog,.season-banner-tag{display:none!important}}
+/* Seasonal motifs are decorative only; keep the original rabbit illustration. */
+html[data-season=newyear] .season-banner-tag::before{content:"✦";color:var(--season-main)}
+html[data-season=lunar] .season-banner-tag::before{content:"🏮"}
+html[data-season=valentine] .season-banner-tag::before{content:"♡";color:var(--season-main)}
+html[data-season=songkran] .season-banner-tag::before{content:"❋";color:var(--season-main)}
+html[data-season=mother] .season-banner-tag::before{content:"❀";color:var(--season-main)}
+html[data-season=halloween] .season-banner-tag::before{content:"🎃"}
+html[data-season=loy] .season-banner-tag::before{content:"☾";color:var(--season-main)}
+html[data-season=quality] .season-banner-tag::before{content:"✓";color:var(--season-main)}
+html[data-season=father] .season-banner-tag::before{content:"✦";color:var(--season-main)}
+html[data-season=christmas] .season-banner-tag::before{content:"❄";color:var(--season-main)}
+.season-banner-tag::before{margin-right:5px}
+@media print{
+ html[data-season]:not([data-season=pastel]) body{background:#fff!important;color:#222!important}
+ html[data-season]:not([data-season=pastel]) thead th{background:#f5f5f5!important;color:#222!important}
+}

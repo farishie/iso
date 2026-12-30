@@ -2,7 +2,7 @@
 .topbar{height:76px;padding:0 24px}h1{font-size:24px}.eyebrow{display:none}
 .content{padding:18px 24px}.section-head{margin:0 0 10px;gap:12px;flex-wrap:wrap}.grid+.section-head,.panel+.section-head{margin-top:22px}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
-.toolbar:has(#bulk-delete:disabled) :is(#bulk-delete,#bulk-date){display:none}
+.toolbar:has(#bulk-delete:disabled) :is(#bulk-delete,#bulk-date,#bulk-ack){display:none}
 .more{position:relative}.more summary{list-style:none}.more>div{position:absolute;right:0;top:calc(100% + 4px);z-index:20;display:grid;gap:4px;padding:6px;background:#fff;border:1px solid #eadcf3;border-radius:12px;white-space:nowrap}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0}.filters>*{margin:0!important;font-size:14px!important;padding:7px 10px!important;width:auto!important}
 .filters #q{flex:1 1 240px}.filters select[data-f="type"]{max-width:200px}
@@ -19,3 +19,12 @@
 .old-rev{margin:8px 0}.old-rev form{display:grid;gap:10px;margin-top:10px;max-width:420px}
 dialog.approve{border:1px solid #eadcf3;border-radius:14px;padding:20px;width:min(420px,92vw)}dialog.approve .field{margin-bottom:8px}dialog.approve .toolbar{margin-top:14px}
 .pending-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid #eff2f6}
+dialog.pdf-tool{width:min(640px,94vw);max-height:85vh}.pdf-tool form{display:flex;gap:8px}.pdf-tool form input{flex:1}.pdf-tool li{margin:6px 0}.pdf-tool ins{background:#d9f5e6;text-decoration:none}.pdf-tool del{color:#a33}.compare{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+dialog.approve textarea{width:100%;font:inherit}
+@media(min-width:801px){
+.doc-table :is(th,td):has(+ :is(th,td)):nth-child(5){width:60px!important;min-width:0!important;max-width:90px}
+.doc-table td:last-child{white-space:normal;min-width:190px;max-width:210px}.doc-table td:last-child .btn{margin:1px}
+}
+td.has-more>button:not(.keep):not(.row-more){display:none}
+.row-menu[open]{display:grid;gap:8px;width:min(280px,90vw)}.row-menu h3{margin:0}
+@media(min-width:801px){.doc-table td:last-child{white-space:nowrap;min-width:max-content;max-width:none}}

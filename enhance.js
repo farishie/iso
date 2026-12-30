@@ -430,7 +430,7 @@ picker.onchange=(e,list)=>{
     if(!added)return;
     const old=chosen.filter(x=>x[0]!=="__new");
     const stale=old.filter(([id,f])=>revCompare(f.name,docs.find(d=>d.id===id))<0);
-    if(stale.length){alert(`ไฟล์ต่อไปนี้เป็น Rev. เก่ากว่าทะเบียน จึงยังไม่บันทึก:\n${stale.map(x=>x[1].name).join("\n")}\n\nให้เปลี่ยนเป็น “ไม่แนบ” แล้วเพิ่มที่ Revision Control > ดูประวัติ > เพิ่ม Rev. เก่า`);return;}
+    if(stale.length){alert(`ไฟล์ต่อไปนี้เป็น Rev. เก่ากว่าทะเบียน จึงยังไม่บันทึก:\n${stale.map(x=>x[1].name).join("\n")}\n\nให้เลือก “— ข้ามไฟล์นี้ —” แล้วเพิ่มที่ Revision Control > ดูประวัติ > เพิ่ม Rev. เก่า`);return;}
     const over=old.filter(([id])=>docs.find(d=>d.id===id).attachment).length;
     const newer=old.filter(([id,f])=>{const d=docs.find(d=>d.id===id);return d.attachment&&revCompare(f.name,d)>0;}).length;
     if(!confirm(`แนบ ${chosen.length} ไฟล์${newer?`\nมี ${newer} รายการเป็น Rev. ใหม่ (เก็บฉบับเดิมไว้ในประวัติ)`:""}${over-newer?`\nมี ${over-newer} รายการที่จะแทนที่ไฟล์เดิม`:""}${added.length?`\nมี ${added.length} รายการที่จะสร้างใหม่ (สถานะ Draft)`:""}\nต้องการดำเนินการหรือไม่?`))return;

@@ -1,0 +1,61 @@
+TOMS ISO Digital Center — Pastel Workspace / My QMR Office
+รุ่นปรับ UX/UI จาก TOMS-ISO-bulk-ack.zip | 29 ธันวาคม 2026
+
+สิ่งที่ปรับปรุง
+- Design System: Lavender, Pink, Mint, Sky, Cream, Off White; ตัวอักษรเข้ม ขอบมน 10–20px, CSS Variables, hover/focus, reduced motion
+- โลโก้กระต่ายถือเอกสารแบบเวกเตอร์ภายในเครื่อง ไม่เรียก CDN; ไอคอนเส้นสำหรับเมนู
+- Sidebar ย่อได้บน Desktop และ Drawer บน Mobile, breadcrumb, Local Mode, ช่องค้นหาเดิม, loading state
+- Dashboard: Welcome banner, สถิติจริง 4 กล่อง, donut แยกประเภท, รายการต้องดำเนินการ, ภาพรวมแผนกและเอกสารมีประวัติ; คลิกเพื่อกรองทะเบียน
+- Document Center: ปรับตาราง, sticky heading, type/language/revision badge, เพิ่มตัวกรอง Rev. และ Effective Date, แบ่งหน้าจอ 25/50/100/ทั้งหมด (ค่าเริ่มต้น 50)
+  * การเลือกทั้งหมดใช้รายการที่ตรงตัวกรองทุกหน้าเหมือนเดิม; หน้าจอแสดงจำนวนที่เลือกทั้งหมด ระวังตรวจจำนวนก่อนลบ/รับทราบ/ใส่วันที่
+  * เปลี่ยนตัวกรองจะล้างการเลือกเหมือนรุ่นเดิม รายการส่งออก CSV ครอบคลุมรายการที่กรองทั้งหมด
+- Categories และ Departments: card grid, จำนวนจริง, คลิกกรองและค้นหารหัสแผนก; SP แสดง Support Doc แต่คงค่าประเภทเดิมในฐานข้อมูลเพื่อไม่เปลี่ยน duplicate key
+- Revision Control: ค้นหารายการ, ปรับหน้าตารางและประวัติ; เก็บ Rev. เก่า/เพิ่ม Rev. เก่า/เทียบ PDF เดิม
+- Audit Report: summary 4 กล่อง, badge, ตัวกรองตามแผนก, พิมพ์ PDF ตามระบบเดิม รวมอนุมัติ/รับทราบ
+- Backup & Restore: แยก Export, Import, Recoverable Trash; ปุ่มไปถังขยะ; คงไฟล์ JSON v3
+- Help & Guide: accordion, ค้นหาหัวข้อ, ปรับปุ่มพิมพ์ให้เปิดหัวข้อก่อนพิมพ์
+- Add/Edit: แบ่งกลุ่มข้อมูล, ช่องวางไฟล์และชื่อ/ขนาดไฟล์, validation เดิม; ยังคงเป็นหน้าเต็มเพื่อไม่เปลี่ยน lifecycle การบันทึก
+- Bulk Upload: แถบแสดงความคืบหน้า 5 ขั้นตามสถานะของหน้าจริง (ไม่ใช่ wizard ที่บังคับลำดับ), ยังเลือกวิธีไฟล์ล้วนหรือ Excel/CSV ได้เหมือนเดิม
+- Preview: ปรับกรอบ Metadata และ modal โดยรักษาลายน้ำ UNCONTROLLED COPY และข้อจำกัดการดาวน์โหลด PDF/รูปของเดิม
+- Approval: แผง 3 ขั้น Prepared, Reviewed, Approved จากข้อมูลจริง; คงปุ่มลงชื่อ/ส่งกลับ/ประวัติ/สวิตช์เดิม
+- คงการค้นหา PDF, เปรียบเทียบ PDF, แนบหลายไฟล์, รับทราบรายบุคคล/หลายเอกสาร, เมนูคำสั่งเพิ่มเติม
+- นำ remote font imports ออกเพื่อใช้งานออฟไลน์; เลือก Inter, Noto Sans Thai, Prompt เมื่อมีในเครื่อง และ Segoe UI/Tahoma เป็น fallback
+- Toast แจ้งเริ่มส่งออกไฟล์ (ไม่ใช่รับรองว่า Browser บันทึกไฟล์สำเร็จ) และ dialog เดิมสำหรับการตัดสินใจ
+
+ไฟล์ที่เพิ่ม: pastel.css, pastel.js, bunny.svg, CHANGELOG-PASTEL-TH.txt
+ไฟล์ที่ปรับ: index.html, styles.css (นำ @import ออกเท่านั้น), approval.js (เพิ่ม timeline แสดงผลเท่านั้น)
+ไฟล์หลักที่คงเดิมแบบ byte-for-byte: app.js, enhance.js, ux.js, ux.css, oldrev.js, pdftools.js, ack.js, help.js, actions.js, report.js, pdf.min.js, pdf.worker.min.js, pdfjs-LICENSE.txt, README-TH.txt
+
+การตรวจสอบที่ผ่าน
+[PASS] Node --check ทุกไฟล์ JavaScript รวมไฟล์เดิมและไฟล์ใหม่
+[PASS] ตรวจไฟล์ HTML อ้างอิง CSS/JS ครบ, SVG อ่านได้, ไม่โหลดฟอนต์จาก CDN
+[PASS] ตรวจ byte-for-byte ไฟล์หลักตามรายการด้านบน และ approval.js เหมือนต้นฉบับเมื่อไม่รวมบรรทัด timeline
+[PASS] ทดสอบตรรกะ 10 ข้อด้วย Node VM และข้อมูลจำลอง: DB_NAME/DB_VERSION, duplicate key แยกภาษา/ชื่อ, แสดง SP โดยไม่แก้ type, แผนกหลายรายการ, ค้นหลายคำ, กรอง Rev./วันที่, history scope, action scope, วันที่ภาษาอังกฤษ, การแปลงไฟล์แนบประวัติเป็น Blob
+[NOT RUN] Playwright browser integration: Chromium executable ในสภาพแวดล้อมทดสอบไม่พร้อม; cloud browser ปฏิเสธ file:// ตามนโยบาย จึงไม่ได้ทดสอบคลิกจริงหรือภาพ screenshots
+[NOT VERIFIED] การเปิดจาก Profile เดิมบน Edge/Chrome ของเครื่อง QMR, ประสิทธิภาพ 500–1,000 เอกสาร, approval/ack/backup import และ restore แบบ end-to-end, responsive visual inspection
+โปรเจกต์นี้เป็น candidate สำหรับทดสอบรับรอง ไม่ใช่การรับรองระบบ ISO หรือหลักประกันไม่มีข้อบกพร่อง
+
+ข้อจำกัด/การตัดสินใจ
+- ช่อง Document Title ยังคงช่องเดียวตาม schema เดิม (แยกภาษาด้วย language) ไม่สร้างคอลัมน์ TH/EN ใหม่
+- แผนกใช้รหัสจริง ไม่มีการสร้างชื่อแผนก/รายการเพิ่มแผนกสมมติ
+- ประเภทเอกสารยึด 6 รหัสเดิม ไม่ใช้ MA/PR/FM/RE ตามภาพจำลอง
+- เงื่อนไขรายการซ้ำตามรุ่นต้นทาง: Document No. + Type + Language + Title (ไม่เปลี่ยน)
+- CSV เปิดด้วย Excel 2019 ได้; ไม่เพิ่มการส่งออก .xlsx จริงหรือฟังก์ชัน Export Excel ที่ไม่มีในระบบเดิม
+- PDF viewer คงโหมดเดิม ไม่เพิ่มปุ่มดาวน์โหลด/zoom/page ที่อาจขัดกับข้อจำกัดเดิม กรณี PDF/รูป view-only
+- การแบ่งหน้าซ่อนแถวอื่นแต่ยังคง DOM ของทุกแถวที่กรองเพื่อให้การเลือกทั้งหมดและ bulk เดิมทำงาน จึงไม่ใช่ server-side pagination หรือ virtualization
+- ไม่เปลี่ยน Schema, DB name, storage keys, workflow, รูปแบบ backup, ไม่มี Backend/Cloud
+- ไม่เพิ่มระบบกำหนดวัน Action Item หรือประวัติการสำรองข้อมูลที่ไม่มีในต้นทาง
+- สถิติ “ต้องดำเนินการ” หมายถึงเอกสารที่ไม่ Obsolete และมีสถานะไม่ Active หรือขาดไฟล์หรือวันบังคับใช้; ไม่ใช่จำนวน pending approval ซึ่งยังแสดงในแผงรออนุมัติเดิม
+- ยังไม่ได้ทดสอบกับข้อมูลจริง/เครื่องผู้ใช้ ควรทดลองบนสำเนาข้อมูลจำลองก่อนใช้งานในบริษัท
+
+วิธีอัปเดตอย่างปลอดภัยบน Microsoft Edge / Chrome
+1. เปิดเว็บรุ่นเดิมจาก Browser Profile ที่ใช้งานจริง ไป Backup & Restore -> Export Backup (.json)
+2. ตรวจสอบว่าไฟล์ JSON สำรองดาวน์โหลดแล้วและไม่น้อยผิดปกติ เก็บในพื้นที่บริษัทที่ได้รับอนุญาต; เก็บสำเนาไฟล์โปรแกรมเดิมไว้ด้วย ไม่ต้องล้าง browser data
+3. ปิดแท็บเว็บเดิมทั้งหมด
+4. แตก ZIP CHANGED-FILES ไปทับในโฟลเดอร์เดิมที่มี index.html (ต้องคงตำแหน่ง/ชื่อ index.html และ Browser Profile เดิม) หรือแตก ZIP FULL เป็นไฟล์ชั่วคราวแล้วคัดลอกทุกไฟล์ไปโฟลเดอร์เดิม
+5. เปิด index.html ด้วย Browser และ Profile เดิม ตรวจ Dashboard และจำนวนเอกสารเทียบก่อนอัปเดต
+6. หากเปิดแล้วไม่พบข้อมูล ห้ามล้าง Browser หรือเพิ่มข้อมูลจริงทันที ให้ตรวจตำแหน่งไฟล์/Profile; กลับไปเปิดรุ่นเดิม และใช้ไฟล์สำรอง Import เฉพาะเมื่อแน่ใจว่ากำลังเปิดฐานข้อมูลเป้าหมาย
+7. ทดสอบกับข้อมูลจำลองก่อนใช้จริง: เพิ่ม/แก้ไข, แนบ PDF, เปลี่ยน Rev., เปิดประวัติเดิม, เพิ่ม Rev. เก่า, อนุมัติและรับทราบ, ค้น PDF, export CSV, เลือกหลายรายการข้ามหน้า, Bulk Upload, ถังขยะและกู้คืน, Export/Import Backup, หน้าจอมือถือ
+8. หากผิดปกติ ปิดแท็บ และกู้คืนชุดไฟล์โปรแกรมเดิมจากสำเนาที่เก็บไว้ก่อนเปลี่ยน โดยไม่ล้างข้อมูล; หากต้อง Import Backup ให้ตรวจสรุปการเขียนทับก่อนยืนยัน
+
+ขอให้ QMR/IT ตรวจสอบก่อนใช้เป็นระบบควบคุมเอกสารทางการ
